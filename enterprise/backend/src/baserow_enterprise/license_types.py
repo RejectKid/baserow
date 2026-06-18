@@ -7,6 +7,7 @@ from baserow_enterprise.features import (
     BUILDER_CUSTOM_CODE,
     BUILDER_FILE_INPUT,
     BUILDER_GROUPED_AGGREGATE_ROWS,
+    BUILDER_GRAPH_ELEMENT,
     BUILDER_NO_BRANDING,
     BUILDER_SSO,
     CODE_RUNNER,
@@ -108,6 +109,7 @@ class EnterpriseWithoutSupportLicenseType(AdvancedLicenseType):
         SECURE_FILE_SERVE,
         DATA_SCANNER,
         BUILDER_GROUPED_AGGREGATE_ROWS,
+        BUILDER_GRAPH_ELEMENT,
         CODE_RUNNER,
         XLS_FILE_READER,
     ]
