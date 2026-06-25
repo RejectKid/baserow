@@ -42,6 +42,7 @@ from baserow.contrib.integrations.core.exceptions import (
 from baserow.contrib.integrations.core.integration_types import SMTPIntegrationType
 from baserow.contrib.integrations.core.models import (
     CoreCSVFileReaderService,
+    CoreGotoNodeService,
     CoreHTTPRequestService,
     CoreHTTPTriggerService,
     CoreIteratorService,
@@ -1230,6 +1231,189 @@ class CoreRouterServiceType(CoreServiceType):
         return {str(e.uid): {"label": e.label} for e in service.edges.all()} | {
             "": {"label": service.default_edge_label}
         }
+
+
+class CoreGotoNodeServiceType(CoreServiceType):
+    type = "goto_node"
+    model_class = CoreGotoNodeService
+    allowed_fields = ["condition", "destination_node_id"]
+    dispatch_types = [DispatchTypes.ACTION]
+    serializer_field_names = ["condition", "destination_node_id"]
+    simple_formula_fields = ["condition"]
+
+    class SerializedDict(ServiceDict):
+        condition: str
+        destination_node_id: int
+
+    @property
+    def serializer_field_overrides(self):
+        from baserow.core.formula.serializers import FormulaSerializerField
+
+        return {
+            "condition": FormulaSerializerField(
+                help_text=CoreGotoNodeService._meta.get_field("condition").help_text,
+                required=False,
+                default="",
+            ),
+            "destination_node_id": serializers.IntegerField(
+                required=False,
+                allow_null=True,
+                help_text=CoreGotoNodeService._meta.get_field(
+                    "destination_node"
+                ).help_text,
+            ),
+        }
+
+    def create_instance_from_serialized(
+        self,
+        serialized_values,
+        id_mapping,
+        files_zip=None,
+        storage=None,
+        cache=None,
+        **kwargs,
+    ):
+        """
+        The destination_node is a cross-app reference to another automation
+        node which may not have been imported yet (e.g. a forward jump). We
+        therefore null it on this first pass and remap it during the second
+        pass in import_formulas(), once all the workflow's nodes have been
+        imported.
+        """
+
+        original_destination_id = serialized_values.pop("destination_node_id", None)
+
+        service = super().create_instance_from_serialized(
+            serialized_values,
+            id_mapping,
+            files_zip=files_zip,
+            storage=storage,
+            cache=cache,
+            **kwargs,
+        )
+
+        if original_destination_id is not None:
+            id_mapping.setdefault("goto_destination_nodes", {})[service.id] = (
+                original_destination_id
+            )
+
+        return service
+
+    def import_formulas(self, instance, id_mapping, import_formula, **kwargs):
+        """
+        Performs the second-pass remap of the destination_node reference,
+        alongside the formula migration.
+
+        By this point every node of the workflow has been imported, so
+        id_mapping["automation_workflow_nodes"] can resolve both backward and
+        forward jumps.
+
+        Falls back to None when the destination wasn't part of the import
+        (mirroring the SET_NULL behaviour on delete).
+        """
+
+        updated_models = super().import_formulas(
+            instance, id_mapping, import_formula, **kwargs
+        )
+
+        pending_destinations = id_mapping.get("goto_destination_nodes", {})
+        if instance.id in pending_destinations:
+            original_destination_id = pending_destinations[instance.id]
+            instance.destination_node_id = id_mapping.get(
+                "automation_workflow_nodes", {}
+            ).get(original_destination_id)
+            updated_models.add(instance)
+
+        return updated_models
+
+    def get_schema_name(self, service: CoreGotoNodeService) -> str:
+        return f"CoreGotoNode{service.id}Schema"
+
+    def generate_schema(
+        self,
+        service: CoreGotoNodeService,
+        allowed_fields: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        properties = {}
+        if allowed_fields is None or "condition" in allowed_fields:
+            properties["condition"] = {
+                "type": "boolean",
+                "title": _("Condition"),
+                "description": _(
+                    "Whether the condition evaluated to true and the jump was followed."
+                ),
+            }
+
+        return {
+            "title": self.get_schema_name(service),
+            "type": "object",
+            "properties": properties,
+        }
+
+    def formulas_to_resolve(
+        self, service: CoreGotoNodeService
+    ) -> list[FormulaToResolve]:
+        return [
+            FormulaToResolve(
+                "condition",
+                service.condition,
+                lambda x: ensure_boolean(x, False),
+                'property "condition"',
+            )
+        ]
+
+    def dispatch_data(
+        self,
+        service: CoreGotoNodeService,
+        resolved_values: Dict[str, Any],
+        dispatch_context: DispatchContext,
+    ) -> Dict[str, Any]:
+        """
+        Evaluates the condition. When it's true, the workflow execution is
+        redirected to the configured destination node by returning its id as
+        output_node_id. Otherwise the natural next node is followed.
+
+        While simulating, the jump is deliberately not followed to avoid
+        looping the simulation path.
+        """
+
+        condition = resolved_values["condition"]
+        output_node_id = None
+
+        is_simulation = (
+            getattr(dispatch_context, "simulate_until_node", None) is not None
+        )
+        if condition and not is_simulation:
+            from baserow.contrib.automation.nodes.handler import AutomationNodeHandler
+            from baserow.contrib.automation.nodes.node_types import (
+                validate_goto_destination,
+            )
+
+            if service.destination_node_id is None:
+                raise ServiceImproperlyConfiguredDispatchException(
+                    "No destination node has been configured for this Go to node."
+                )
+
+            source_node = service.automation_workflow_node
+            destination_node = AutomationNodeHandler().get_node(
+                service.destination_node_id
+            )
+
+            if error := validate_goto_destination(source_node, destination_node):
+                raise ServiceImproperlyConfiguredDispatchException(error)
+
+            output_node_id = service.destination_node_id
+
+        return {
+            "output_node_id": output_node_id,
+            "data": {"condition": bool(condition)},
+        }
+
+    def dispatch_transform(
+        self,
+        data: Any,
+    ) -> DispatchResult:
+        return DispatchResult(output_node_id=data["output_node_id"], data=data["data"])
 
 
 class CorePeriodicServiceType(TriggerServiceTypeMixin, CoreServiceType):

@@ -509,6 +509,9 @@ class AutomationNodeService:
 
         workflow.get_graph().move(node_to_move, reference_node, position, output)
 
+        cache_key = WORKFLOW_DIRTY_CACHE_KEY.format(workflow.id)
+        global_cache.update(cache_key, lambda _: True)
+
         automation_workflow_updated.send(self, workflow=workflow, user=user)
 
         return AutomationNodeMove(

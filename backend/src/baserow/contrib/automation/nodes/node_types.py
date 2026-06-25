@@ -20,6 +20,7 @@ from baserow.contrib.automation.nodes.models import (
     AutomationNode,
     AutomationTriggerNode,
     CoreCSVFileReaderActionNode,
+    CoreGotoActionNode,
     CoreHTTPRequestActionNode,
     CoreHTTPTriggerNode,
     CoreIteratorActionNode,
@@ -48,6 +49,7 @@ from baserow.contrib.automation.workflows.models import AutomationWorkflow
 from baserow.contrib.integrations.ai.service_types import AIAgentServiceType
 from baserow.contrib.integrations.core.service_types import (
     CoreCSVFileReaderServiceType,
+    CoreGotoNodeServiceType,
     CoreHTTPRequestServiceType,
     CoreHTTPTriggerServiceType,
     CoreIteratorServiceType,
@@ -77,6 +79,39 @@ from baserow.core.graph.types import GraphPointPositionType
 from baserow.core.registry import Instance
 from baserow.core.services.models import Service
 from baserow.core.services.registries import service_type_registry
+
+
+def validate_goto_destination(
+    source_node: AutomationNode,
+    destination_node: Optional[AutomationNode],
+) -> Optional[str]:
+    """
+    Validates that destination_node is an eligible "Go to node" destination
+    for source_node.
+
+    A destination is eligible when it belongs to the same workflow, is at the
+    same level (i.e. has the same parent/container nodes) and is not a trigger
+    node. A node may not target itself.
+    """
+
+    if destination_node is None:
+        return None
+
+    if destination_node.id == source_node.id:
+        return "The destination node cannot be the Go to node itself."
+
+    if destination_node.workflow_id != source_node.workflow_id:
+        return "The destination node must belong to the same workflow."
+
+    if destination_node.get_type().is_workflow_trigger:
+        return "The destination node cannot be a trigger node."
+
+    source_level = sorted(node.id for node in source_node.get_parent_nodes())
+    destination_level = sorted(node.id for node in destination_node.get_parent_nodes())
+    if source_level != destination_level:
+        return "The destination node must be at the same level as the Go to node."
+
+    return None
 
 
 class AutomationNodeActionNodeType(AutomationNodeType):
@@ -350,6 +385,39 @@ class CoreRouterActionNodeType(AutomationNodeActionNodeType):
                         "but they still point to output nodes. These nodes must be "
                         "trashed before the router can be updated."
                     )
+
+        return super().prepare_values(values, user, instance)
+
+
+class CoreGotoActionNodeType(AutomationNodeActionNodeType):
+    type = "goto_node"
+    model_class = CoreGotoActionNode
+    service_type = CoreGotoNodeServiceType.type
+
+    def prepare_values(
+        self,
+        values: Dict[str, Any],
+        user: AbstractUser,
+        instance: AutomationNode = None,
+    ) -> Dict[str, Any]:
+        """
+        Validates the configured destination node before the service is updated.
+
+        The destination must be a same-level, non-trigger node of the same
+        workflow, and cannot be the Go to node itself. We can only check this
+        when updating an existing node, as the source node must already exist
+        in the graph to determine its level.
+        """
+
+        from baserow.contrib.automation.nodes.handler import AutomationNodeHandler
+
+        service_values = values.get("service", {})
+        if instance is not None and service_values.get("destination_node_id"):
+            destination_node = AutomationNodeHandler().get_node(
+                service_values["destination_node_id"]
+            )
+            if error := validate_goto_destination(instance, destination_node):
+                raise AutomationNodeMisconfiguredService(error)
 
         return super().prepare_values(values, user, instance)
 

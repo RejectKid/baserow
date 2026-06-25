@@ -8,6 +8,7 @@ import {
 import CoreHTTPRequestServiceForm from '@baserow/modules/integrations/core/components/services/CoreHTTPRequestServiceForm'
 import CoreSMTPEmailServiceForm from '@baserow/modules/integrations/core/components/services/CoreSMTPEmailServiceForm'
 import CoreRouterServiceForm from '@baserow/modules/integrations/core/components/services/CoreRouterServiceForm'
+import CoreGotoNodeServiceForm from '@baserow/modules/integrations/core/components/services/CoreGotoNodeServiceForm'
 import CoreIteratorServiceForm from '@baserow/modules/integrations/core/components/services/CoreIteratorServiceForm'
 import CoreCSVFileReaderServiceForm from '@baserow/modules/integrations/core/components/services/CoreCSVFileReaderServiceForm'
 import CorePeriodicServiceForm from '@baserow/modules/integrations/core/components/services/CorePeriodicServiceForm.vue'
@@ -174,6 +175,48 @@ export class CoreRouterServiceType extends WorkflowActionServiceTypeMixin(
 
   getOrder() {
     return 7
+  }
+}
+
+export class CoreGotoNodeServiceType extends WorkflowActionServiceTypeMixin(
+  ServiceType
+) {
+  static getType() {
+    return 'goto_node'
+  }
+
+  get name() {
+    return this.app.$i18n.t('serviceType.coreGotoNode')
+  }
+
+  get description() {
+    return this.app.$i18n.t('serviceType.coreGotoNodeDescription')
+  }
+
+  get icon() {
+    return 'iconoir-long-arrow-up-right'
+  }
+
+  getErrorMessage({ service }) {
+    if (service === undefined) {
+      return null
+    }
+    if (!service.destination_node_id) {
+      return this.app.$i18n.t('serviceType.coreGotoNodeDestinationRequired')
+    }
+    return super.getErrorMessage({ service })
+  }
+
+  getDataSchema(service) {
+    return service.schema
+  }
+
+  get formComponent() {
+    return CoreGotoNodeServiceForm
+  }
+
+  getOrder() {
+    return 10
   }
 }
 

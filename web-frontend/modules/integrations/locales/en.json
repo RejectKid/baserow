@@ -59,6 +59,9 @@
     "coreRouterEdgeLabelRequired": "A branch label is required.",
     "coreRouterEdgeConditionRequired": "A branch condition is required.",
     "coreRouterDescription": "Routes the workflow to the next branch based on a condition.",
+    "coreGotoNode": "Go to node",
+    "coreGotoNodeDescription": "Jumps to another node when a condition is true.",
+    "coreGotoNodeDestinationRequired": "A destination node is required.",
     "coreSMTPEmailDescription": "Sends an email using SMTP configuration.",
     "coreIteration": "Iterator",
     "coreIterationDescription": "Iterate on items.",
@@ -317,6 +320,14 @@
   "coreIterationServiceForm": {
     "source": "Source",
     "sourcePlaceholder": "Choose a source..."
+  },
+  "coreGotoNodeServiceForm": {
+    "conditionLabel": "Condition",
+    "conditionDescription": "When this condition is true, the workflow jumps to the destination node instead of continuing to the next node.",
+    "conditionPlaceholder": "If true, we jump to the destination node.",
+    "destinationLabel": "Destination node",
+    "destinationDescription": "The node to jump to when the condition is true.",
+    "destinationPlaceholder": "Choose a destination node..."
   },
   "routerForm": {
     "defaultEdgeLabelLabel": "Default branch label",

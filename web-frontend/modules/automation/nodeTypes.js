@@ -25,6 +25,7 @@ import {
   CoreCSVFileReaderServiceType,
   CoreHTTPRequestServiceType,
   CoreRouterServiceType,
+  CoreGotoNodeServiceType,
   CoreSMTPEmailServiceType,
   CoreHTTPTriggerServiceType,
   CoreIteratorServiceType,
@@ -1080,6 +1081,26 @@ export class CoreRouterNodeType extends ActionNodeTypeMixin(
 
   isDuplicable({ workflow, node }) {
     return false
+  }
+}
+
+export class CoreGotoNodeType extends ActionNodeTypeMixin(
+  UtilityNodeMixin(NodeType)
+) {
+  static getType() {
+    return 'goto_node'
+  }
+
+  getOrder() {
+    return 10
+  }
+
+  get name() {
+    return this.app.$i18n.t('nodeType.gotoNodeLabel')
+  }
+
+  get serviceType() {
+    return this.app.$registry.get('service', CoreGotoNodeServiceType.getType())
   }
 }
 
