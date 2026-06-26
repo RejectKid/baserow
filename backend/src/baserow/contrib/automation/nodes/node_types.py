@@ -106,8 +106,8 @@ def validate_goto_destination(
     if destination_node.get_type().is_workflow_trigger:
         return "The destination node cannot be a trigger node."
 
-    source_level = sorted(node.id for node in source_node.get_parent_nodes())
-    destination_level = sorted(node.id for node in destination_node.get_parent_nodes())
+    source_level = sorted(node.id for node in source_node.get_parent_points())
+    destination_level = sorted(node.id for node in destination_node.get_parent_points())
     if source_level != destination_level:
         return "The destination node must be at the same level as the Go to node."
 

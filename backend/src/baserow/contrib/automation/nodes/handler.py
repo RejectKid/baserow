@@ -662,9 +662,9 @@ class AutomationNodeHandler(metaclass=baserow_trace_methods(tracer)):
                 group(
                     [
                         dispatch_node_celery_task.si(
-                            node_id, history_id, current_iterations
+                            next_id, history_id, current_iterations
                         )
-                        for node_id in next_node_ids
+                        for next_id in next_node_ids
                     ]
                 ),
             )
