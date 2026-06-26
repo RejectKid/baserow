@@ -960,9 +960,8 @@ AUTOMATION_WORKFLOW_HISTORY_MIN_RETENTION_DAYS = int(
 AUTOMATION_WORKFLOW_HISTORY_CLEANUP_INTERVAL_MINUTES = int(
     os.getenv("BASEROW_AUTOMATION_WORKFLOW_HISTORY_CLEANUP_INTERVAL_MINUTES", 60)
 )
-# The maximum number of node dispatches allowed in a single workflow run. This is a
-# safety backstop against infinite loops created by jumps (e.g. the "Go to node" node)
-# and is deliberately set well above realistic iterator fan-out.
+# The maximum number of node dispatches allowed in a single workflow run.
+# This protects against infinite dispatches due to a misconfigured node.
 AUTOMATION_MAX_NODE_DISPATCHES_PER_RUN = int(
     os.getenv("BASEROW_AUTOMATION_MAX_NODE_DISPATCHES_PER_RUN", 10000)
 )

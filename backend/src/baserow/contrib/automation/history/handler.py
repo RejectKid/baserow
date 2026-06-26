@@ -16,6 +16,7 @@ from baserow.contrib.automation.history.models import (
 )
 from baserow.contrib.automation.nodes.models import AutomationNode
 from baserow.contrib.automation.workflows.models import AutomationWorkflow
+from baserow.contrib.integrations.core.models import CoreGotoNodeService
 
 
 class AutomationHistoryHandler:
@@ -233,8 +234,6 @@ class AutomationHistoryHandler:
         human-readable name from the node type registry when the node has no
         custom label.
         """
-
-        from baserow.contrib.integrations.core.models import CoreGotoNodeService
 
         goto_histories = [
             nh for nh in node_histories if nh.node.get_type().type == "goto_node"

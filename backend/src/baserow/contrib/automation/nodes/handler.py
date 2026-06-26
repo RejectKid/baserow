@@ -511,7 +511,7 @@ class AutomationNodeHandler(metaclass=baserow_trace_methods(tracer)):
             and self._check_node_dispatch_limit(history_id)
         ):
             limit = settings.AUTOMATION_MAX_NODE_DISPATCHES_PER_RUN
-            error = f"Workflow exceeded the maximum of {limit} node dispatches"
+            error = f"Workflow exceeded the maximum of {limit} node dispatches."
             logger.warning(error)
             self._handle_workflow_error_without_node(workflow_history, error)
             return None

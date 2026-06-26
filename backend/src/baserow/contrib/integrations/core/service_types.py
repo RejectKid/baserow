@@ -1399,7 +1399,7 @@ class CoreGotoNodeServiceType(CoreServiceType):
 
             if service.destination_node_id is None:
                 raise ServiceImproperlyConfiguredDispatchException(
-                    "No destination node has been configured for this Go to node."
+                    _("No destination node has been configured for this Go to node.")
                 )
 
             source_node = service.automation_workflow_node

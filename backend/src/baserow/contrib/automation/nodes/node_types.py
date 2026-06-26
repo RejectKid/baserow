@@ -98,18 +98,18 @@ def validate_goto_destination(
         return None
 
     if destination_node.id == source_node.id:
-        return "The destination node cannot be the Go to node itself."
+        return _("The destination node cannot be the Go to node itself.")
 
     if destination_node.workflow_id != source_node.workflow_id:
-        return "The destination node must belong to the same workflow."
+        return _("The destination node must belong to the same workflow.")
 
     if destination_node.get_type().is_workflow_trigger:
-        return "The destination node cannot be a trigger node."
+        return _("The destination node cannot be a trigger node.")
 
     source_level = sorted(node.id for node in source_node.get_parent_points())
     destination_level = sorted(node.id for node in destination_node.get_parent_points())
     if source_level != destination_level:
-        return "The destination node must be at the same level as the Go to node."
+        return _("The destination node must be at the same level as the Go to node.")
 
     return None
 
