@@ -75,10 +75,3 @@ class AutomationNodeMissingOutput(AutomationNodeError):
     """
     Raised when the target output is missing in the reference node.
     """
-
-
-class AutomationNodeDispatchLimitExceeded(AutomationNodeError):
-    """
-    Raised when a single workflow run exceeds the maximum number of node
-    dispatches. This protects against infinite loops.
-    """

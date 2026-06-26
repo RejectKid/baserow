@@ -1,0 +1,156 @@
+import pytest
+
+from baserow.contrib.automation.nodes.exceptions import (
+    AutomationNodeMisconfiguredService,
+)
+from baserow.contrib.automation.nodes.handler import AutomationNodeHandler
+
+
+def _build_goto_workflow(data_fixture, condition="'false'", with_destination=True):
+    user = data_fixture.create_user()
+    workflow = data_fixture.create_automation_workflow(user=user)
+    trigger = workflow.get_trigger()
+
+    destination = data_fixture.create_local_baserow_create_row_action_node(
+        workflow=workflow, reference_node=trigger, label="destination"
+    )
+    goto_node = data_fixture.create_core_goto_node(
+        workflow=workflow, reference_node=destination
+    )
+
+    service = goto_node.service.specific
+    service.condition = condition
+    if with_destination:
+        service.destination_node = destination
+    service.save()
+
+    return {
+        "user": user,
+        "workflow": workflow,
+        "trigger": trigger,
+        "destination": destination,
+        "goto_node": goto_node,
+    }
+
+
+@pytest.mark.django_db
+def test_goto_node_prepare_values_rejects_trigger_destination(data_fixture):
+    data = _build_goto_workflow(data_fixture)
+    goto_node = data["goto_node"]
+    trigger = data["trigger"]
+
+    with pytest.raises(AutomationNodeMisconfiguredService):
+        goto_node.get_type().prepare_values(
+            {"service": {"destination_node_id": trigger.id}},
+            data["user"],
+            instance=goto_node,
+        )
+
+
+@pytest.mark.django_db
+def test_goto_node_prepare_values_rejects_cross_level_destination(data_fixture):
+    iterator_data = data_fixture.iterator_graph_fixture()
+    workflow = iterator_data["workflow"]
+    trigger = iterator_data["trigger_node"]
+    iterator_child = iterator_data["iterator_child_1_node"]
+
+    user = data_fixture.create_user()
+    goto_node = data_fixture.create_core_goto_node(
+        workflow=workflow, reference_node=trigger, position="south", output=""
+    )
+
+    with pytest.raises(AutomationNodeMisconfiguredService):
+        goto_node.get_type().prepare_values(
+            {"service": {"destination_node_id": iterator_child.id}},
+            user,
+            instance=goto_node,
+        )
+
+
+@pytest.mark.django_db
+def test_goto_node_prepare_values_rejects_cross_workflow_destination(data_fixture):
+    data = _build_goto_workflow(data_fixture)
+    goto_node = data["goto_node"]
+
+    # A destination node belonging to a different workflow is not eligible.
+    other_workflow = data_fixture.create_automation_workflow(user=data["user"])
+    other_destination = data_fixture.create_local_baserow_create_row_action_node(
+        workflow=other_workflow,
+        reference_node=other_workflow.get_trigger(),
+        label="other workflow destination",
+    )
+
+    with pytest.raises(AutomationNodeMisconfiguredService):
+        goto_node.get_type().prepare_values(
+            {"service": {"destination_node_id": other_destination.id}},
+            data["user"],
+            instance=goto_node,
+        )
+
+
+@pytest.mark.django_db
+def test_goto_node_prepare_values_allows_same_level_destination(data_fixture):
+    data = _build_goto_workflow(data_fixture)
+    goto_node = data["goto_node"]
+    destination = data["destination"]
+
+    values = goto_node.get_type().prepare_values(
+        {"service": {"destination_node_id": destination.id}},
+        data["user"],
+        instance=goto_node,
+    )
+    assert values["service"].destination_node_id == destination.id
+
+
+@pytest.mark.django_db
+def test_goto_node_prepare_values_rejects_self_target(data_fixture):
+    data = _build_goto_workflow(data_fixture)
+    goto_node = data["goto_node"]
+
+    # Self-targeting is rejected: an empty loop body re-evaluates the same condition
+    # against unchanged state, so it can only be a no-op or a guaranteed infinite loop.
+    with pytest.raises(AutomationNodeMisconfiguredService):
+        goto_node.get_type().prepare_values(
+            {"service": {"destination_node_id": goto_node.id}},
+            data["user"],
+            instance=goto_node,
+        )
+
+
+@pytest.mark.django_db
+def test_dispatch_node_jumps_to_destination_when_condition_true(data_fixture):
+    data = _build_goto_workflow(data_fixture, condition="'true'")
+    workflow = data["workflow"]
+    goto_node = data["goto_node"]
+    destination = data["destination"]
+
+    history = data_fixture.create_automation_workflow_history(
+        workflow=workflow.get_original(),
+        event_payload={"results": [], "has_next_page": False},
+    )
+
+    result = AutomationNodeHandler().dispatch_node(goto_node.id, history.id)
+
+    # The runner should redirect to the destination node rather than the natural
+    # next node (there is none after the goto node).
+    assert result is not None
+    leaf = result.tasks[0]
+    if hasattr(leaf, "tasks"):
+        leaf = leaf.tasks[0]
+    assert leaf.args[0] == destination.id
+
+
+@pytest.mark.django_db
+def test_dispatch_node_falls_through_when_condition_false(data_fixture):
+    data = _build_goto_workflow(data_fixture, condition="'false'")
+    workflow = data["workflow"]
+    goto_node = data["goto_node"]
+
+    history = data_fixture.create_automation_workflow_history(
+        workflow=workflow.get_original(),
+        event_payload={"results": [], "has_next_page": False},
+    )
+
+    # The goto node is the last node in the graph, so falling through ends the branch.
+    result = AutomationNodeHandler().dispatch_node(goto_node.id, history.id)
+    assert result is None

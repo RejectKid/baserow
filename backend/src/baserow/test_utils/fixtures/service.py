@@ -3,6 +3,7 @@ from uuid import uuid4
 from baserow.contrib.integrations.ai.models import AIAgentService
 from baserow.contrib.integrations.core.models import (
     CoreCSVFileReaderService,
+    CoreGotoNodeService,
     CoreHTTPRequestService,
     CoreHTTPTriggerService,
     CoreIteratorService,
@@ -166,6 +167,9 @@ class ServiceFixtures:
             )
 
         return edge
+
+    def create_core_goto_node_service(self, **kwargs) -> CoreGotoNodeService:
+        return self.create_service(CoreGotoNodeService, **kwargs)
 
     def create_core_http_trigger_service(self, **kwargs) -> CoreSMTPEmailService:
         if "uid" not in kwargs:
