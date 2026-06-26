@@ -1,6 +1,7 @@
 <template>
   <div
     class="workflow-node-content"
+    :data-node-id="node.id"
     :class="{
       'workflow-node-content--selected': selected,
       'workflow-node-content--dragging': isDragging,

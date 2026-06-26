@@ -17,20 +17,25 @@
     <Background pattern-color="#ededed" :size="3" :gap="15" />
 
     <template #node-workflow-node>
-      <WorkflowNode
-        v-if="trigger"
-        :key="updateKey"
-        :node="trigger"
-        :debug="workflowDebug"
-        :read-only="readOnly"
-        :selected-node-id="selectedNodeId"
-        @add-node="emit('add-node', $event)"
-        @remove-node="emit('remove-node', $event)"
-        @replace-node="emit('replace-node', $event)"
-        @select-node="emit('update:modelValue', $event.id)"
-        @move-node="emit('move-node', $event)"
-        @duplicate-node="emit('duplicate-node', $event)"
-      />
+      <div v-if="trigger" class="workflow-editor__canvas">
+        <WorkflowGotoConnectors
+          :selected-node-id="selectedNodeIdNumber"
+          :update-key="updateKey"
+        />
+        <WorkflowNode
+          :key="updateKey"
+          :node="trigger"
+          :debug="workflowDebug"
+          :read-only="readOnly"
+          :selected-node-id="selectedNodeId"
+          @add-node="emit('add-node', $event)"
+          @remove-node="emit('remove-node', $event)"
+          @replace-node="emit('replace-node', $event)"
+          @select-node="emit('update:modelValue', $event.id)"
+          @move-node="emit('move-node', $event)"
+          @duplicate-node="emit('duplicate-node', $event)"
+        />
+      </div>
       <template v-else>
         <div class="workflow-editor__trigger-selector" @scroll.stop>
           <h2 class="workflow-editor__trigger-selector-title">
@@ -54,6 +59,7 @@ import { ref, computed, watch, toRef, inject, onMounted } from 'vue'
 import debounce from 'lodash/debounce'
 
 import WorkflowNode from '@baserow/modules/automation/components/workflow/WorkflowNode'
+import WorkflowGotoConnectors from '@baserow/modules/automation/components/workflow/WorkflowGotoConnectors'
 import WorkflowAddNodeMenu from '@baserow/modules/automation/components/workflow/WorkflowAddNodeMenu'
 import NodeGraphHandler from '@baserow/modules/automation/utils/nodeGraphHandler'
 
@@ -101,6 +107,12 @@ const updateKey = ref(1)
 
 // Computed properties
 const selectedNodeId = toRef(props, 'modelValue')
+
+// The goto connectors compare against numeric node ids, while `modelValue`
+// can arrive as a string from the editor.
+const selectedNodeIdNumber = computed(() =>
+  props.modelValue == null ? null : Number(props.modelValue)
+)
 
 const trigger = computed(() => {
   if (!workflow.value?.graph) {

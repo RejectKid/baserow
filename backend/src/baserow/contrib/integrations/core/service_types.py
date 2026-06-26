@@ -1308,8 +1308,11 @@ class CoreGotoNodeServiceType(CoreServiceType):
         id_mapping["automation_workflow_nodes"] can resolve both backward and
         forward jumps.
 
-        Falls back to None when the destination wasn't part of the import
-        (mirroring the SET_NULL behaviour on delete).
+        The destination is only carried over when the destination node was part
+        of this import. When it wasn't - most notably a single-node duplicate,
+        which copies just the Go to node - the link is reset to None rather than
+        left pointing at the original node, which would silently create a second
+        jump to the same place.
         """
 
         updated_models = super().import_formulas(
@@ -1319,9 +1322,14 @@ class CoreGotoNodeServiceType(CoreServiceType):
         pending_destinations = id_mapping.get("goto_destination_nodes", {})
         if instance.id in pending_destinations:
             original_destination_id = pending_destinations[instance.id]
-            instance.destination_node_id = id_mapping.get(
-                "automation_workflow_nodes", {}
-            ).get(original_destination_id)
+            node_mapping = id_mapping.get("automation_workflow_nodes", {})
+            # `in keys()` tests genuine membership: a single-node duplicate seeds
+            # the node mapping with a MirrorDict whose catch-all __contains__
+            # would otherwise echo any id back as if it had been remapped.
+            if original_destination_id in node_mapping.keys():
+                instance.destination_node_id = node_mapping[original_destination_id]
+            else:
+                instance.destination_node_id = None
             updated_models.add(instance)
 
         return updated_models
