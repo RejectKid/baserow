@@ -3,8 +3,10 @@ import { CoreGotoNodeServiceType } from '@baserow/modules/integrations/core/serv
 describe('CoreGotoNodeServiceType', () => {
   const makeServiceType = () =>
     new CoreGotoNodeServiceType({
-      $i18n: { t: (key) => key },
-      $registry: { get: () => ({}) },
+      app: {
+        $i18n: { t: (key) => key },
+        $registry: { get: () => ({}) },
+      },
     })
 
   test('getType is goto_node', () => {

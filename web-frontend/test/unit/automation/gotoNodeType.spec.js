@@ -9,7 +9,7 @@ describe('CoreGotoNodeType', () => {
 
   test('name comes from the i18n label', () => {
     const nodeType = new CoreGotoNodeType({
-      $i18n: { t: (key) => key },
+      app: { $i18n: { t: (key) => key } },
     })
     expect(nodeType.name).toBe('nodeType.gotoNodeLabel')
   })
