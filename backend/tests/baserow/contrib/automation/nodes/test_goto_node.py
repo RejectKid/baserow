@@ -127,6 +127,38 @@ def test_goto_node_prepare_values_rejects_forward_jump(data_fixture):
 
 
 @pytest.mark.django_db
+def test_goto_node_prepare_values_rejects_cross_branch_destination(data_fixture):
+    # A node in one router branch cannot jump to a node in a sibling branch:
+    # that node never runs before the Go to node, so it's a forward jump. The
+    # two branches share the same level, so the same-level rule alone wouldn't
+    # catch this - the backward-jump rule does.
+    user = data_fixture.create_user()
+    router_data = data_fixture.create_core_router_action_node_with_edges(user=user)
+    workflow = router_data.router.workflow
+    branch_a_node = router_data.edge1_output
+    branch_b_node = router_data.edge2_output
+
+    goto_node = data_fixture.create_core_goto_node(
+        workflow=workflow, reference_node=branch_a_node, position="south", output=""
+    )
+
+    with pytest.raises(AutomationNodeMisconfiguredService):
+        goto_node.get_type().prepare_values(
+            {"service": {"destination_node_id": branch_b_node.id}},
+            user,
+            instance=goto_node,
+        )
+
+    # ...but jumping back to an earlier node in its own branch is allowed.
+    values = goto_node.get_type().prepare_values(
+        {"service": {"destination_node_id": branch_a_node.id}},
+        user,
+        instance=goto_node,
+    )
+    assert values["service"].destination_node_id == branch_a_node.id
+
+
+@pytest.mark.django_db
 def test_goto_node_prepare_values_rejects_self_target(data_fixture):
     data = _build_goto_workflow(data_fixture)
     goto_node = data["goto_node"]
