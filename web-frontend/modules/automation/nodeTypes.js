@@ -1092,7 +1092,7 @@ export class CoreGotoNodeType extends ActionNodeTypeMixin(
   }
 
   getOrder() {
-    return 10
+    return 11
   }
 
   get name() {
