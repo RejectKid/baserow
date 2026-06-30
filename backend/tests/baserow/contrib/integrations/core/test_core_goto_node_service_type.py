@@ -88,6 +88,38 @@ def test_core_goto_node_dispatch_condition_false(data_fixture):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("empty_condition", ["", None])
+def test_core_goto_node_dispatch_empty_condition_jumps(data_fixture, empty_condition):
+    """
+    An unset condition means the jump is unconditional, so it is followed even
+    though the condition resolves to a falsy value. This is what distinguishes
+    it from an explicitly configured condition that resolves to false.
+    """
+
+    user = data_fixture.create_user()
+    workflow = data_fixture.create_automation_workflow(user=user)
+    trigger = workflow.get_trigger()
+    # The destination must run before the Go to node (a backward jump), so it is
+    # placed between the trigger and the Go to node.
+    destination = data_fixture.create_local_baserow_create_row_action_node(
+        workflow=workflow, reference_node=trigger, position="south", label="destination"
+    )
+    goto_node = data_fixture.create_core_goto_node(
+        workflow=workflow, reference_node=destination, position="south"
+    )
+
+    service = goto_node.service.specific
+    service.condition = empty_condition
+    service.destination_node = destination
+    service.save()
+
+    dispatch_result = service.get_type().dispatch(service, FakeDispatchContext())
+
+    assert dispatch_result.output_node_id == destination.id
+    assert dispatch_result.data == {"condition": True}
+
+
+@pytest.mark.django_db
 def test_core_goto_node_dispatch_missing_destination_raises(data_fixture):
     user = data_fixture.create_user()
     goto_node = data_fixture.create_core_goto_node(user=user)

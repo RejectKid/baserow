@@ -1376,6 +1376,20 @@ class CoreGotoNodeServiceType(CoreServiceType):
             )
         ]
 
+    def _condition_is_set(self, service: CoreGotoNodeService) -> bool:
+        """
+        Whether a condition formula has actually been configured. An unset
+        condition means the jump is unconditional, so it must be distinguished
+        from a configured condition that resolves to false (which suppresses
+        the jump). The resolved boolean alone can't tell these two apart, as
+        both arrive as `False`.
+        """
+
+        raw_condition = service.condition
+        if isinstance(raw_condition, dict):
+            raw_condition = raw_condition.get("formula", "")
+        return bool((raw_condition or "").strip())
+
     def dispatch_data(
         self,
         service: CoreGotoNodeService,
@@ -1383,21 +1397,26 @@ class CoreGotoNodeServiceType(CoreServiceType):
         dispatch_context: DispatchContext,
     ) -> Dict[str, Any]:
         """
-        Evaluates the condition. When it's true, the workflow execution is
-        redirected to the configured destination node by returning its id as
-        output_node_id. Otherwise the natural next node is followed.
+        Decides whether to follow the jump to the configured destination node.
+        The jump is followed when no condition has been configured (an
+        unconditional jump) or when the condition resolves to true. It is only
+        skipped when a condition is set and explicitly resolves to false.
 
         While simulating, the jump is deliberately not followed to avoid
         looping the simulation path.
         """
 
-        condition = resolved_values["condition"]
+        # An empty condition means "always jump"; only a configured condition
+        # that resolves to false can prevent it.
+        should_jump = resolved_values["condition"] or not self._condition_is_set(
+            service
+        )
         output_node_id = None
 
         is_simulation = (
             getattr(dispatch_context, "simulate_until_node", None) is not None
         )
-        if condition and not is_simulation:
+        if should_jump and not is_simulation:
             from baserow.contrib.automation.nodes.handler import AutomationNodeHandler
             from baserow.contrib.automation.nodes.node_types import (
                 validate_goto_destination,
@@ -1420,7 +1439,7 @@ class CoreGotoNodeServiceType(CoreServiceType):
 
         return {
             "output_node_id": output_node_id,
-            "data": {"condition": bool(condition)},
+            "data": {"condition": bool(should_jump)},
         }
 
     def dispatch_transform(
