@@ -8,9 +8,9 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('automation', '0034_coregotoactionnode'),
+        ('automation', '0035_coregotoactionnode'),
         ('core', '0114_alter_workspaceinvitation_message'),
-        ('integrations', '0030_localbaserowcreaterows'),
+        ('integrations', '0031_corestartworkflowservice'),
     ]
 
     operations = [
