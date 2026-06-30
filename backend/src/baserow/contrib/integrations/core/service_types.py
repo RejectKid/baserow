@@ -82,6 +82,7 @@ from baserow.core.services.registries import (
     TriggerServiceTypeMixin,
 )
 from baserow.core.services.types import DispatchResult, FormulaToResolve, ServiceDict
+from baserow.core.utils import MirrorDict
 from baserow.version import VERSION as BASEROW_VERSION
 
 
@@ -1308,11 +1309,12 @@ class CoreGotoNodeServiceType(CoreServiceType):
         id_mapping["automation_workflow_nodes"] can resolve both backward and
         forward jumps.
 
-        The destination is only carried over when the destination node was part
-        of this import. When it wasn't - most notably a single-node duplicate,
-        which copies just the Go to node - the link is reset to None rather than
-        left pointing at the original node, which would silently create a second
-        jump to the same place.
+        When the destination node was part of this import - e.g. a full
+        workflow duplicate - it is remapped to the newly imported node. For a
+        single-node duplicate, which copies just the Go to node and leaves the
+        destination node in place, the destination is carried over unchanged so
+        the duplicate jumps to the same place as the original. The link is only
+        reset when the destination node is genuinely absent from this import.
         """
 
         updated_models = super().import_formulas(
@@ -1328,6 +1330,10 @@ class CoreGotoNodeServiceType(CoreServiceType):
             # would otherwise echo any id back as if it had been remapped.
             if original_destination_id in node_mapping.keys():
                 instance.destination_node_id = node_mapping[original_destination_id]
+            elif isinstance(node_mapping, MirrorDict):
+                # A single-node duplicate doesn't remap the destination, so keep
+                # pointing at the original destination node.
+                instance.destination_node_id = original_destination_id
             else:
                 instance.destination_node_id = None
             updated_models.add(instance)

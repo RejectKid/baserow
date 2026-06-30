@@ -163,15 +163,15 @@ def test_undo_redo_move_restores_and_reclears_goto_link(data_fixture):
 
 
 @pytest.mark.django_db
-def test_duplicate_goto_node_resets_its_destination(data_fixture):
+def test_duplicate_goto_node_copies_its_destination(data_fixture):
     data = _root_goto_workflow(data_fixture)
 
     duplicated = AutomationNodeService().duplicate_node(data["user"], data["goto"].id)
 
-    # The destination node isn't part of a single-node duplicate, so the copy
-    # starts without a destination rather than mirroring the original's jump.
+    # A single-node duplicate leaves the destination node in place, so the copy
+    # keeps jumping to the same destination as the original.
     duplicated_service = duplicated.service.specific
-    assert duplicated_service.destination_node_id is None
+    assert duplicated_service.destination_node_id == data["destination"].id
     # The original link is untouched.
     data["service"].refresh_from_db()
     assert data["service"].destination_node_id == data["destination"].id

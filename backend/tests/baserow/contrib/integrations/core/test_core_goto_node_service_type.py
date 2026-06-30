@@ -221,3 +221,38 @@ def test_core_goto_node_import_export_remaps_destination(data_fixture):
 
     assert imported_goto.service.specific.destination_node_id == imported_destination.id
     assert imported_goto.service.specific.destination_node_id != destination.id
+
+
+@pytest.mark.django_db
+def test_core_goto_node_single_node_duplicate_keeps_destination(data_fixture):
+    """
+    A single-node duplicate copies only the Go to node and leaves the
+    destination node in place, so the import (seeded with a MirrorDict node
+    mapping) should carry the original destination over unchanged.
+    """
+
+    user = data_fixture.create_user()
+    workflow = data_fixture.create_automation_workflow(user=user)
+    trigger = workflow.get_trigger()
+
+    destination = data_fixture.create_local_baserow_create_row_action_node(
+        workflow=workflow, reference_node=trigger, label="destination"
+    )
+    goto_node = data_fixture.create_core_goto_node(
+        workflow=workflow, reference_node=destination
+    )
+    service = goto_node.service.specific
+    service.condition = "'true'"
+    service.destination_node = destination
+    service.save()
+
+    handler = AutomationNodeHandler()
+    serialized_goto = handler.export_node(goto_node)
+
+    # A single-node duplicate seeds the node mapping with a MirrorDict.
+    id_mapping = defaultdict(MirrorDict)
+    id_mapping["automation_workflow_nodes"] = MirrorDict()
+
+    imported_goto = handler.import_node(workflow, serialized_goto, id_mapping)
+
+    assert imported_goto.service.specific.destination_node_id == destination.id
