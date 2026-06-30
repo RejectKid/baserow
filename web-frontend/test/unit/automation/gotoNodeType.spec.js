@@ -71,6 +71,60 @@ describe('CoreGotoNodeType', () => {
     })
   })
 
+  describe('getConnections', () => {
+    const workflow = { id: 10 }
+    const goto = { id: 3, type: 'goto_node' }
+
+    // An app stub for a linear workflow trigger(1) -> before(2) -> goto(3),
+    // where `before` runs before the goto node and is a valid backward jump.
+    const before = { id: 2, type: 'create_row' }
+    const trigger = { id: 1, type: 'trigger' }
+    const makeApp = ({ destinationNode = before } = {}) => ({
+      $store: {
+        getters: {
+          'automationWorkflowNode/findById': () => destinationNode,
+          'automationWorkflowNode/getAncestors': () => [],
+          'automationWorkflowNode/getPreviousNodes': () => [trigger, before],
+        },
+      },
+      $registry: {
+        get: (registry, type) => ({ isTrigger: type === 'trigger' }),
+      },
+    })
+
+    test('returns no connection when there is no destination', () => {
+      const nodeType = new CoreGotoNodeType({ app: makeApp() })
+      const node = { ...goto, service: {} }
+      expect(nodeType.getConnections({ workflow, node })).toEqual([])
+    })
+
+    test('returns no connection when the destination cannot be resolved', () => {
+      const nodeType = new CoreGotoNodeType({
+        app: makeApp({ destinationNode: null }),
+      })
+      const node = { ...goto, service: { destination_node_id: 2 } }
+      expect(nodeType.getConnections({ workflow, node })).toEqual([])
+    })
+
+    test('returns no connection when the jump is invalid', () => {
+      // The destination runs after the goto node, so it is a forward jump.
+      const after = { id: 4, type: 'create_row' }
+      const nodeType = new CoreGotoNodeType({
+        app: makeApp({ destinationNode: after }),
+      })
+      const node = { ...goto, service: { destination_node_id: 4 } }
+      expect(nodeType.getConnections({ workflow, node })).toEqual([])
+    })
+
+    test('returns the destination connection when the jump is valid', () => {
+      const nodeType = new CoreGotoNodeType({ app: makeApp() })
+      const node = { ...goto, service: { destination_node_id: 2 } }
+      expect(nodeType.getConnections({ workflow, node })).toEqual([
+        { destinationNodeId: 2 },
+      ])
+    })
+  })
+
   describe('registration', () => {
     let testApp = null
 

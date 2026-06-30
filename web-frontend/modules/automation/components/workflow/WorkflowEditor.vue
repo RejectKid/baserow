@@ -18,7 +18,7 @@
 
     <template #node-workflow-node>
       <div v-if="trigger" class="workflow-editor__canvas">
-        <WorkflowGotoConnectors
+        <WorkflowNodeConnectors
           :selected-node-id="selectedNodeIdNumber"
           :update-key="updateKey"
         />
@@ -59,7 +59,7 @@ import { ref, computed, watch, toRef, inject, onMounted } from 'vue'
 import debounce from 'lodash/debounce'
 
 import WorkflowNode from '@baserow/modules/automation/components/workflow/WorkflowNode'
-import WorkflowGotoConnectors from '@baserow/modules/automation/components/workflow/WorkflowGotoConnectors'
+import WorkflowNodeConnectors from '@baserow/modules/automation/components/workflow/WorkflowNodeConnectors'
 import WorkflowAddNodeMenu from '@baserow/modules/automation/components/workflow/WorkflowAddNodeMenu'
 import NodeGraphHandler from '@baserow/modules/automation/utils/nodeGraphHandler'
 

@@ -1,11 +1,11 @@
 <template>
-  <svg ref="overlay" class="workflow-goto-connectors">
+  <svg ref="overlay" class="workflow-node-connectors">
     <g
       v-for="connector in connectors"
       :key="connector.id"
-      class="workflow-goto-connectors__line"
+      class="workflow-node-connectors__line"
       :class="{
-        'workflow-goto-connectors__line--active': connector.active,
+        'workflow-node-connectors__line--active': connector.active,
       }"
     >
       <path :d="connector.d" />
@@ -25,13 +25,9 @@ import {
   arrowPoints,
   gutterXForLane,
 } from '@baserow/modules/automation/utils/gotoConnectorGeometry'
-import { isValidGotoDestination } from '@baserow/modules/automation/utils/gotoNode'
-
-// Backend node type of the "Go to node".
-const GOTO_NODE_TYPE = 'goto_node'
 
 const props = defineProps({
-  // Currently selected node id, used to highlight the related jump.
+  // Currently selected node id, used to highlight the related connector.
   selectedNodeId: {
     type: Number,
     default: null,
@@ -62,29 +58,6 @@ const getNodeElement = (nodeId) =>
   overlay.value?.parentElement?.querySelector(`[data-node-id="${nodeId}"]`)
 
 /**
- * Whether a jump from `gotoNode` to `destinationNode` is still valid, mirroring
- * the backend rule (see `validate_goto_destination`). The store is reconciled
- * after a move, but this also guards against a stale id being drawn during the
- * brief window before that reconciliation runs.
- */
-const jumpIsValid = (gotoNode, destinationNode) =>
-  isValidGotoDestination({
-    gotoNode,
-    destinationNode,
-    ancestorsOf: (node) =>
-      store.getters['automationWorkflowNode/getAncestors'](
-        workflow.value,
-        node
-      ),
-    previousNodesOf: (node) =>
-      store.getters['automationWorkflowNode/getPreviousNodes'](
-        workflow.value,
-        node
-      ),
-    isTrigger: (node) => $registry.get('node', node.type).isTrigger,
-  })
-
-/**
  * Measures an element relative to the overlay's top-left, undoing the canvas
  * zoom so the result is in the same unscaled units the SVG draws in.
  */
@@ -106,53 +79,50 @@ const recompute = () => {
   const zoom = viewport.value?.zoom || 1
   const overlayRect = svg.getBoundingClientRect()
 
-  const gotoNodes = store.getters['automationWorkflowNode/getNodes'](
-    workflow.value
-  ).filter(
-    (node) =>
-      node.type === GOTO_NODE_TYPE && node.service?.destination_node_id != null
-  )
+  const nodes = store.getters['automationWorkflowNode/getNodes'](workflow.value)
 
-  // Gather the measured geometry of every resolvable jump first.
+  // Ask every node type for the connectors it wants to draw, then gather the
+  // measured geometry of each resolvable link. The overlay itself is agnostic
+  // about which node types link to others — the node type decides (see
+  // `NodeType.getConnections`).
   const jumps = []
-  for (const node of gotoNodes) {
-    const destinationId = node.service.destination_node_id
-    const destinationNode = store.getters['automationWorkflowNode/findById'](
-      workflow.value,
-      destinationId
-    )
-    if (!destinationNode) {
-      continue
+  for (const node of nodes) {
+    const nodeType = $registry.get('node', node.type)
+    const connections = nodeType.getConnections({
+      workflow: workflow.value,
+      node,
+    })
+    for (const { destinationNodeId } of connections) {
+      const sourceElement = getNodeElement(node.id)
+      const destinationElement = getNodeElement(destinationNodeId)
+      // An endpoint may be absent from the DOM (e.g. inside a collapsed
+      // container) — skip rather than draw a dangling line.
+      if (!sourceElement || !destinationElement) {
+        continue
+      }
+      const source = measure(sourceElement, overlayRect, zoom)
+      const destination = measure(destinationElement, overlayRect, zoom)
+      jumps.push({
+        id: `${node.id}-${destinationNodeId}`,
+        sourceId: node.id,
+        destinationId: destinationNodeId,
+        source,
+        destination,
+      })
     }
-    // Only draw while the jump is still valid (same level, still a backward
-    // jump). The store is reconciled after a move, but re-checking here also
-    // avoids drawing a stale link during the brief window before that runs.
-    if (!jumpIsValid(node, destinationNode)) {
-      continue
-    }
-    const sourceElement = getNodeElement(node.id)
-    const destinationElement = getNodeElement(destinationId)
-    // An endpoint may be absent from the DOM (e.g. inside a collapsed
-    // container) — skip rather than draw a dangling line.
-    if (!sourceElement || !destinationElement) {
-      continue
-    }
-    const source = measure(sourceElement, overlayRect, zoom)
-    const destination = measure(destinationElement, overlayRect, zoom)
-    jumps.push({ node, destinationId, source, destination })
   }
 
   const lanes = assignLanes(
-    jumps.map(({ node, source, destination }) => ({
-      id: node.id,
+    jumps.map(({ id, source, destination }) => ({
+      id,
       top: Math.min(source.midY, destination.midY),
       bottom: Math.max(source.midY, destination.midY),
     }))
   )
 
   connectors.value = jumps.map(
-    ({ node, destinationId, source, destination }) => {
-      const lane = lanes.get(node.id) || 0
+    ({ id, sourceId, destinationId, source, destination }) => {
+      const lane = lanes.get(id) || 0
       const columnLeft = Math.min(source.left, destination.left)
       const gutterX = gutterXForLane(columnLeft, lane)
       const { d, arrow } = buildGotoPath({
@@ -163,11 +133,11 @@ const recompute = () => {
         gutterX,
       })
       return {
-        id: node.id,
+        id,
         d,
         arrowPoints: arrowPoints(arrow.x, arrow.y),
         active:
-          node.id === props.selectedNodeId ||
+          sourceId === props.selectedNodeId ||
           destinationId === props.selectedNodeId,
       }
     }

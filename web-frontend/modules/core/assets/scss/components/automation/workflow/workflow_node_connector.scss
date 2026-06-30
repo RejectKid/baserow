@@ -1,6 +1,7 @@
-// Dotted overlay drawn behind the node tree, linking each "Go to node" to its
-// destination. Sized to its positioned `.workflow-editor__canvas` parent.
-.workflow-goto-connectors {
+// Dotted overlay drawn behind the node tree, linking a node to another node it
+// references (e.g. a "Go to node" and its destination). Sized to its
+// positioned `.workflow-editor__canvas` parent.
+.workflow-node-connectors {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -14,7 +15,7 @@
   pointer-events: none;
 }
 
-.workflow-goto-connectors__line {
+.workflow-node-connectors__line {
   color: $palette-neutral-500;
 
   path {
