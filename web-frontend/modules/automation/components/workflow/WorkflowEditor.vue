@@ -18,10 +18,6 @@
 
     <template #node-workflow-node>
       <div v-if="trigger" class="workflow-editor__canvas">
-        <WorkflowNodeConnectors
-          :selected-node-id="selectedNodeIdNumber"
-          :update-key="updateKey"
-        />
         <WorkflowNode
           :key="updateKey"
           :node="trigger"
@@ -55,13 +51,13 @@
 import { VueFlow, useVueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
-import { ref, computed, watch, toRef, inject, onMounted } from 'vue'
+import { ref, computed, watch, toRef, inject, provide, onMounted } from 'vue'
 import debounce from 'lodash/debounce'
 
 import WorkflowNode from '@baserow/modules/automation/components/workflow/WorkflowNode'
-import WorkflowNodeConnectors from '@baserow/modules/automation/components/workflow/WorkflowNodeConnectors'
 import WorkflowAddNodeMenu from '@baserow/modules/automation/components/workflow/WorkflowAddNodeMenu'
 import NodeGraphHandler from '@baserow/modules/automation/utils/nodeGraphHandler'
+import { assignGotoMarkers } from '@baserow/modules/automation/utils/gotoMarkers'
 
 const props = defineProps({
   nodes: {
@@ -92,6 +88,7 @@ const emit = defineEmits([
 ])
 
 // Injected dependencies
+const app = useNuxtApp()
 const workflow = inject('workflow')
 const workflowDebug = inject('workflowDebug')
 
@@ -113,6 +110,40 @@ const selectedNodeId = toRef(props, 'modelValue')
 const selectedNodeIdNumber = computed(() =>
   props.modelValue == null ? null : Number(props.modelValue)
 )
+
+// Every valid jump (e.g. a "Go to node" and its destination) gets a stable
+// marker letter. Rather than draw a line between the two ends, both node cards
+// show the same marker so the reader can pair them by eye.
+const gotoJumps = computed(() => {
+  if (!workflow.value) {
+    return []
+  }
+  return assignGotoMarkers({
+    nodes: props.nodes,
+    getConnectionsFor: (node) =>
+      app.$registry
+        .get('node', node.type)
+        .getConnections({ workflow: workflow.value, node }),
+  })
+})
+
+// Per-node lookup of the markers entering ("in") and leaving ("out") it,
+// provided to every node card. A marker is "active" while either end of its
+// jump is the selected node, so selecting one end highlights its pair.
+const gotoMarkers = computed(() => {
+  const selected = selectedNodeIdNumber.value
+  const byNode = {}
+  const push = (nodeId, entry) => {
+    ;(byNode[nodeId] = byNode[nodeId] || []).push(entry)
+  }
+  for (const { sourceId, destinationId, marker } of gotoJumps.value) {
+    const active = sourceId === selected || destinationId === selected
+    push(sourceId, { marker, direction: 'out', active })
+    push(destinationId, { marker, direction: 'in', active })
+  }
+  return byNode
+})
+provide('gotoMarkers', gotoMarkers)
 
 const trigger = computed(() => {
   if (!workflow.value?.graph) {
