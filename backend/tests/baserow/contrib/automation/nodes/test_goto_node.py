@@ -103,6 +103,30 @@ def test_goto_node_prepare_values_allows_same_level_destination(data_fixture):
 
 
 @pytest.mark.django_db
+def test_goto_node_prepare_values_rejects_forward_jump(data_fixture):
+    user = data_fixture.create_user()
+    workflow = data_fixture.create_automation_workflow(user=user)
+    trigger = workflow.get_trigger()
+
+    goto_node = data_fixture.create_core_goto_node(
+        workflow=workflow, reference_node=trigger, position="south", output=""
+    )
+    # A node placed after the Go to node would be a forward jump: it has not run
+    # yet when the Go to node is reached, so jumping to it would skip nothing but
+    # would leave the nodes between unexecuted.
+    forward_node = data_fixture.create_local_baserow_create_row_action_node(
+        workflow=workflow, reference_node=goto_node, label="forward", position="south"
+    )
+
+    with pytest.raises(AutomationNodeMisconfiguredService):
+        goto_node.get_type().prepare_values(
+            {"service": {"destination_node_id": forward_node.id}},
+            user,
+            instance=goto_node,
+        )
+
+
+@pytest.mark.django_db
 def test_goto_node_prepare_values_rejects_self_target(data_fixture):
     data = _build_goto_workflow(data_fixture)
     goto_node = data["goto_node"]

@@ -40,6 +40,7 @@
 <script>
 import form from '@baserow/modules/core/mixins/form'
 import InjectedFormulaInput from '@baserow/modules/core/components/formula/InjectedFormulaInput'
+import { isValidGotoDestination } from '@baserow/modules/automation/utils/gotoNode'
 
 export default {
   name: 'CoreGotoNodeServiceForm',
@@ -69,44 +70,50 @@ export default {
     workflow() {
       return this.applicationContext.workflow
     },
-    currentLevel() {
-      return this.getLevel(this.currentNode)
-    },
     /**
-     * The eligible destination nodes are the non-trigger nodes of the same
-     * workflow which are at the same level (i.e. share the same container/parent
-     * nodes) as the current "Go to node", excluding the Go to node itself.
+     * The eligible destination nodes are the valid backward-jump targets for
+     * the current "Go to node": non-trigger, same-level nodes of the workflow
+     * that run before it (see `isValidGotoDestination`, which mirrors the
+     * backend `validate_goto_destination`).
      */
     destinationNodes() {
       const nodes = this.$store.getters['automationWorkflowNode/getNodes'](
         this.workflow
       )
-      const currentLevel = this.currentLevel
-      return nodes.filter((node) => {
-        if (node.id === this.currentNode.id) {
-          return false
-        }
-        const nodeType = this.$registry.get('node', node.type)
-        if (nodeType.isTrigger) {
-          return false
-        }
-        return this.sameLevel(this.getLevel(node), currentLevel)
-      })
+      return nodes.filter((node) =>
+        isValidGotoDestination({
+          gotoNode: this.currentNode,
+          destinationNode: node,
+          ancestorsOf: (n) =>
+            this.$store.getters['automationWorkflowNode/getAncestors'](
+              this.workflow,
+              n
+            ),
+          previousNodesOf: (n) =>
+            this.$store.getters['automationWorkflowNode/getPreviousNodes'](
+              this.workflow,
+              n
+            ),
+          isTrigger: (n) => this.$registry.get('node', n.type).isTrigger,
+        })
+      )
+    },
+  },
+  watch: {
+    /**
+     * The `form` mixin seeds `values` from `defaultValues` only once, so an
+     * external change to the destination (e.g. a move clears the link because
+     * it became a forward jump) wouldn't otherwise reach the dropdown. Adopt
+     * such changes here.
+     */
+    service(service) {
+      const destinationNodeId = service?.destination_node_id ?? null
+      if (destinationNodeId !== this.values.destination_node_id) {
+        this.values.destination_node_id = destinationNodeId
+      }
     },
   },
   methods: {
-    getLevel(node) {
-      const ancestors = this.$store.getters[
-        'automationWorkflowNode/getAncestors'
-      ](this.workflow, node)
-      return ancestors.map((ancestor) => ancestor.id).sort((a, b) => a - b)
-    },
-    sameLevel(levelA, levelB) {
-      return (
-        levelA.length === levelB.length &&
-        levelA.every((id, index) => id === levelB[index])
-      )
-    },
     getNodeName(node) {
       const nodeType = this.$registry.get('node', node.type)
       return node.label || nodeType.getDefaultLabel({ node })

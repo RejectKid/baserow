@@ -45,10 +45,15 @@ def test_update_core_goto_node_service_sets_destination(data_fixture):
 @pytest.mark.parametrize("truthful_condition", ["'true'", "1", "'yes'"])
 def test_core_goto_node_dispatch_condition_true(data_fixture, truthful_condition):
     user = data_fixture.create_user()
-    goto_node = data_fixture.create_core_goto_node(user=user)
-    workflow = goto_node.workflow
+    workflow = data_fixture.create_automation_workflow(user=user)
+    trigger = workflow.get_trigger()
+    # The destination must run before the Go to node (a backward jump), so it is
+    # placed between the trigger and the Go to node.
     destination = data_fixture.create_local_baserow_create_row_action_node(
-        workflow=workflow, reference_node=goto_node, label="destination"
+        workflow=workflow, reference_node=trigger, position="south", label="destination"
+    )
+    goto_node = data_fixture.create_core_goto_node(
+        workflow=workflow, reference_node=destination, position="south"
     )
 
     service = goto_node.service.specific

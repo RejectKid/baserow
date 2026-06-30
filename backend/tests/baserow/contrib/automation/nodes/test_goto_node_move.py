@@ -73,6 +73,21 @@ def test_move_goto_into_container_clears_goto_link(data_fixture):
 
 
 @pytest.mark.django_db
+def test_move_goto_before_destination_clears_goto_link(data_fixture):
+    data = _root_goto_workflow(data_fixture)
+
+    # Moving the goto node before its destination turns the backward jump into a
+    # forward jump (trigger -> goto -> destination -> iterator), which is no longer
+    # allowed, so the now-invalid link is cleared.
+    AutomationNodeService().move_node(
+        data["user"], data["goto"].id, data["trigger"].id, "south", ""
+    )
+
+    data["service"].refresh_from_db()
+    assert data["service"].destination_node_id is None
+
+
+@pytest.mark.django_db
 def test_move_unrelated_node_keeps_goto_link(data_fixture):
     data = _root_goto_workflow(data_fixture)
     other = data_fixture.create_automation_node(

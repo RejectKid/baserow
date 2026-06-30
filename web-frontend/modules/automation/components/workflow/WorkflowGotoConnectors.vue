@@ -17,6 +17,7 @@
 <script setup>
 import { ref, inject, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useStore } from 'vuex'
+import { useNuxtApp } from '#app'
 import { useVueFlow } from '@vue-flow/core'
 import {
   assignLanes,
@@ -24,6 +25,7 @@ import {
   arrowPoints,
   gutterXForLane,
 } from '@baserow/modules/automation/utils/gotoConnectorGeometry'
+import { isValidGotoDestination } from '@baserow/modules/automation/utils/gotoNode'
 
 // Backend node type of the "Go to node".
 const GOTO_NODE_TYPE = 'goto_node'
@@ -42,6 +44,7 @@ const props = defineProps({
 })
 
 const store = useStore()
+const { $registry } = useNuxtApp()
 const workflow = inject('workflow')
 const { viewport } = useVueFlow()
 
@@ -59,17 +62,27 @@ const getNodeElement = (nodeId) =>
   overlay.value?.parentElement?.querySelector(`[data-node-id="${nodeId}"]`)
 
 /**
- * The sorted ancestor-id chain that identifies a node's "level". Two nodes are
- * at the same level when these chains are equal — mirroring the constraint
- * enforced on save (see `CoreGotoNodeServiceForm`).
+ * Whether a jump from `gotoNode` to `destinationNode` is still valid, mirroring
+ * the backend rule (see `validate_goto_destination`). The store is reconciled
+ * after a move, but this also guards against a stale id being drawn during the
+ * brief window before that reconciliation runs.
  */
-const levelOf = (node) =>
-  store.getters['automationWorkflowNode/getAncestors'](workflow.value, node)
-    .map((ancestor) => ancestor.id)
-    .sort((a, b) => a - b)
-
-const sameLevel = (a, b) =>
-  a.length === b.length && a.every((id, index) => id === b[index])
+const jumpIsValid = (gotoNode, destinationNode) =>
+  isValidGotoDestination({
+    gotoNode,
+    destinationNode,
+    ancestorsOf: (node) =>
+      store.getters['automationWorkflowNode/getAncestors'](
+        workflow.value,
+        node
+      ),
+    previousNodesOf: (node) =>
+      store.getters['automationWorkflowNode/getPreviousNodes'](
+        workflow.value,
+        node
+      ),
+    isTrigger: (node) => $registry.get('node', node.type).isTrigger,
+  })
 
 /**
  * Measures an element relative to the overlay's top-left, undoing the canvas
@@ -111,11 +124,10 @@ const recompute = () => {
     if (!destinationNode) {
       continue
     }
-    // Only draw while the jump is still valid: the destination must remain at
-    // the same level as the goto node. When it's moved into (or out of) a
-    // container the backend clears the link, but the stored id can linger in
-    // the store — the level check keeps the line in sync regardless.
-    if (!sameLevel(levelOf(node), levelOf(destinationNode))) {
+    // Only draw while the jump is still valid (same level, still a backward
+    // jump). The store is reconciled after a move, but re-checking here also
+    // avoids drawing a stale link during the brief window before that runs.
+    if (!jumpIsValid(node, destinationNode)) {
       continue
     }
     const sourceElement = getNodeElement(node.id)
