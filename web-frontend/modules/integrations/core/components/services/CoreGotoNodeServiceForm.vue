@@ -67,6 +67,9 @@ export default {
     currentNode() {
       return this.applicationContext.node
     },
+    automation() {
+      return this.applicationContext.automation
+    },
     workflow() {
       return this.applicationContext.workflow
     },
@@ -116,7 +119,10 @@ export default {
   methods: {
     getNodeName(node) {
       const nodeType = this.$registry.get('node', node.type)
-      return node.label || nodeType.getDefaultLabel({ node })
+      return (
+        node.label ||
+        nodeType.getDefaultLabel({ automation: this.automation, node })
+      )
     },
   },
 }

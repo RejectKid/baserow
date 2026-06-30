@@ -60,6 +60,31 @@ describe('CoreGotoNodeServiceForm destinationNodes', () => {
   })
 })
 
+describe('CoreGotoNodeServiceForm getNodeName', () => {
+  const getNodeName = CoreGotoNodeServiceForm.methods.getNodeName
+
+  test('uses the node label when present', () => {
+    const ctx = { $registry: { get: () => ({}) } }
+    expect(
+      getNodeName.call(ctx, { type: 'create_row', label: 'My node' })
+    ).toBe('My node')
+  })
+
+  test('forwards the automation to getDefaultLabel for unlabeled nodes', () => {
+    // A Go to node destination needs `automation` to resolve its own
+    // destination label.
+    const automation = { id: 99 }
+    const getDefaultLabel = vi.fn(() => 'Go to node')
+    const ctx = {
+      automation,
+      $registry: { get: () => ({ getDefaultLabel }) },
+    }
+    const node = { type: 'goto_node' }
+    expect(getNodeName.call(ctx, node)).toBe('Go to node')
+    expect(getDefaultLabel).toHaveBeenCalledWith({ automation, node })
+  })
+})
+
 describe('CoreGotoNodeServiceForm service watcher', () => {
   const watcher = CoreGotoNodeServiceForm.watch.service
 
