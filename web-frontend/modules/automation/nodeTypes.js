@@ -1102,6 +1102,43 @@ export class CoreGotoNodeType extends ActionNodeTypeMixin(
   get serviceType() {
     return this.app.$registry.get('service', CoreGotoNodeServiceType.getType())
   }
+
+  /**
+   * Once a destination node is selected, append its label to the default
+   * label, e.g. "Go to node → List rows", so the jump target is visible at a
+   * glance without opening the node.
+   * @param automation - The automation the node belongs to.
+   * @param node - The Go to node for which the default label is generated.
+   * @returns {string} - The default label for the node.
+   */
+  getDefaultLabel({ automation, node }) {
+    const destinationId = node.service?.destination_node_id
+    if (!destinationId) {
+      return this.name
+    }
+
+    const workflow = this.app.$store.getters['automationWorkflow/getById'](
+      automation,
+      node.workflow
+    )
+    const destinationNode = this.app.$store.getters[
+      'automationWorkflowNode/findById'
+    ](workflow, destinationId)
+    if (!destinationNode) {
+      return this.name
+    }
+
+    const destinationNodeType = this.app.$registry.get(
+      'node',
+      destinationNode.type
+    )
+    return this.app.$i18n.t('nodeType.gotoNodeLabelWithDestination', {
+      destination: destinationNodeType.getLabel({
+        automation,
+        node: destinationNode,
+      }),
+    })
+  }
 }
 
 export class AIAgentActionNodeType extends ActionNodeTypeMixin(NodeType) {

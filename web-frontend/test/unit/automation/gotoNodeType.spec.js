@@ -14,6 +14,63 @@ describe('CoreGotoNodeType', () => {
     expect(nodeType.name).toBe('nodeType.gotoNodeLabel')
   })
 
+  describe('getDefaultLabel', () => {
+    const automation = { id: 1 }
+
+    // An app stub where the destination node resolves to a node type whose
+    // label is `destinationLabel`, and i18n interpolates the destination.
+    const makeApp = ({
+      destinationNode = null,
+      destinationLabel = '',
+    } = {}) => ({
+      $i18n: {
+        t: (key, values) => (values ? `${key}:${JSON.stringify(values)}` : key),
+      },
+      $store: {
+        getters: {
+          'automationWorkflow/getById': () => ({ id: 10 }),
+          'automationWorkflowNode/findById': () => destinationNode,
+        },
+      },
+      $registry: {
+        get: () => ({
+          getLabel: () => destinationLabel,
+        }),
+      },
+    })
+
+    test('falls back to the name when there is no destination', () => {
+      const nodeType = new CoreGotoNodeType({ app: makeApp() })
+      const node = { workflow: 10, service: {} }
+      expect(nodeType.getDefaultLabel({ automation, node })).toBe(
+        'nodeType.gotoNodeLabel'
+      )
+    })
+
+    test('falls back to the name when the destination cannot be resolved', () => {
+      const nodeType = new CoreGotoNodeType({
+        app: makeApp({ destinationNode: null }),
+      })
+      const node = { workflow: 10, service: { destination_node_id: 5 } }
+      expect(nodeType.getDefaultLabel({ automation, node })).toBe(
+        'nodeType.gotoNodeLabel'
+      )
+    })
+
+    test('appends the destination node label once a destination is set', () => {
+      const nodeType = new CoreGotoNodeType({
+        app: makeApp({
+          destinationNode: { id: 5, type: 'create_row' },
+          destinationLabel: 'List rows',
+        }),
+      })
+      const node = { workflow: 10, service: { destination_node_id: 5 } }
+      expect(nodeType.getDefaultLabel({ automation, node })).toBe(
+        'nodeType.gotoNodeLabelWithDestination:{"destination":"List rows"}'
+      )
+    })
+  })
+
   describe('registration', () => {
     let testApp = null
 
