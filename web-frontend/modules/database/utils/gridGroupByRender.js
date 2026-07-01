@@ -157,6 +157,7 @@ export function buildLayout({
       y,
       height: HEADER_HEIGHT,
       collapsed,
+      aggregations: node.aggregations ?? null,
     })
     y += HEADER_HEIGHT
 
@@ -387,6 +388,7 @@ function buildPagedLayout({
         y,
         height: HEADER_HEIGHT,
         collapsed,
+        aggregations: node.aggregations ?? null,
       })
       y += HEADER_HEIGHT
 
@@ -603,6 +605,7 @@ export function renderViewport({
         y: item.y,
         height: item.height,
         collapsed: item.collapsed,
+        aggregations: item.aggregations ?? null,
       })
       continue
     }

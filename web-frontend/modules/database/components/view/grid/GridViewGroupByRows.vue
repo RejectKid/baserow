@@ -6,11 +6,15 @@
         :item="item"
         :group-by-fields="groupByFields"
         :include-row-details="includeRowDetails"
-        :primary-field-width="primaryFieldWidth"
         :row-details-width="gridViewRowDetailsWidth"
         :workspace-id="workspaceId"
         :width="sectionWidth"
+        :visible-fields="visibleFields"
+        :field-widths="fieldWidths"
+        :view="view"
+        :store-prefix="storePrefix"
         @toggle="toggleGroup"
+        @aggregation-changed="onAggregationChanged"
       />
       <div
         v-else-if="item.type === 'row' && shouldRenderRows"
@@ -206,10 +210,6 @@ export default {
       })
       return positions
     },
-    primaryFieldWidth() {
-      const primaryField = this.visibleFields[0]
-      return primaryField ? this.getFieldWidth(primaryField) : 0
-    },
     shouldRenderRows() {
       return this.includeRowDetails || this.visibleFields.length > 0
     },
@@ -257,6 +257,20 @@ export default {
             path,
             view: this.view,
             fields: this.allFieldsInTable,
+          }
+        )
+      } catch (error) {
+        notifyIf(error, 'view')
+      }
+    },
+    async onAggregationChanged(fieldId) {
+      try {
+        await this.$store.dispatch(
+          this.storePrefix + 'view/grid/refreshGroupByAggregations',
+          {
+            view: this.view,
+            fields: this.allFieldsInTable,
+            fieldId,
           }
         )
       } catch (error) {
