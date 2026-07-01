@@ -91,6 +91,22 @@ export class Event {
         }
       }
 
+      const workflowActionApplicationContext = {
+        ...applicationContext,
+        workflowActionContext,
+        previousActionResults: additionalContext,
+        currentDispatchId,
+      }
+
+      if (
+        workflowActionType.isInError(
+          workflowAction,
+          workflowActionApplicationContext
+        )
+      ) {
+        continue
+      }
+
       this.app.$store.dispatch('builderWorkflowAction/setDispatching', {
         workflowAction,
         dispatchedById,
@@ -101,12 +117,7 @@ export class Event {
           {
             workflowAction,
             additionalContext,
-            applicationContext: {
-              ...applicationContext,
-              workflowActionContext,
-              previousActionResults: additionalContext,
-              currentDispatchId,
-            },
+            applicationContext: workflowActionApplicationContext,
             resolveFormula: localResolveFormula,
           }
         )
