@@ -34,6 +34,7 @@ from baserow.contrib.database.fields.field_types import (
     EmailFieldType,
     FileFieldType,
     FormulaFieldType,
+    JSONFieldType,
     LastModifiedByFieldType,
     LastModifiedFieldType,
     LinkRowFieldType,
@@ -235,6 +236,7 @@ class ContainsViewFilterType(ViewFilterType):
     compatible_field_types = [
         TextFieldType.type,
         LongTextFieldType.type,
+        JSONFieldType.type,
         URLFieldType.type,
         EmailFieldType.type,
         PhoneNumberFieldType.type,
@@ -275,6 +277,7 @@ class ContainsWordViewFilterType(ViewFilterType):
     compatible_field_types = [
         TextFieldType.type,
         LongTextFieldType.type,
+        JSONFieldType.type,
         URLFieldType.type,
         EmailFieldType.type,
         SingleSelectFieldType.type,
@@ -1601,6 +1604,7 @@ class EmptyViewFilterType(ViewFilterType):
         MultipleCollaboratorsFieldType.type,
         DurationFieldType.type,
         PasswordFieldType.type,
+        JSONFieldType.type,
         FormulaFieldType.compatible_with_formula_types(
             BaserowFormulaTextType.type,
             BaserowFormulaCharType.type,

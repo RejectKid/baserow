@@ -614,6 +614,7 @@ export class ContainsViewFilterType extends ViewFilterType {
     return [
       'text',
       'long_text',
+      'json',
       'url',
       'email',
       'phone_number',
@@ -662,6 +663,7 @@ export class ContainsNotViewFilterType extends ViewFilterType {
     return [
       'text',
       'long_text',
+      'json',
       'url',
       'email',
       'phone_number',
@@ -707,6 +709,7 @@ export class ContainsWordViewFilterType extends ViewFilterType {
     return [
       'text',
       'long_text',
+      'json',
       'url',
       'email',
       'single_select',
@@ -2814,6 +2817,7 @@ export class EmptyViewFilterType extends ViewFilterType {
       'phone_number',
       'duration',
       'password',
+      'json',
       FormulaFieldType.compatibleWithFormulaTypes(
         'text',
         'char',
@@ -2886,6 +2890,7 @@ export class NotEmptyViewFilterType extends ViewFilterType {
       'phone_number',
       'duration',
       'password',
+      'json',
       FormulaFieldType.compatibleWithFormulaTypes(
         'text',
         'char',

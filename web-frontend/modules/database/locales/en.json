@@ -16,6 +16,27 @@
     "title": "Test webhook",
     "unreachable": "Server unreachable"
   },
+  "jsonFieldEditor": {
+    "formMode": "Form",
+    "rawMode": "JSON",
+    "format": "Format",
+    "rawPlaceholder": "[\"Ada\", true]",
+    "invalidJson": "Invalid JSON: {message}",
+    "typeObject": "Object",
+    "typeArray": "List",
+    "typeText": "Text",
+    "typeNumber": "Number",
+    "typeBoolean": "Checkbox",
+    "typeEmpty": "Empty",
+    "emptyObject": "No properties",
+    "emptyArray": "No items",
+    "emptyValue": "Empty",
+    "keyPlaceholder": "Key",
+    "valuePlaceholder": "Value",
+    "addProperty": "Add property",
+    "addItem": "Add item",
+    "invalidNumber": "Enter a valid number."
+  },
   "webhookForm": {
     "inputLabels": {
       "name": "Name",

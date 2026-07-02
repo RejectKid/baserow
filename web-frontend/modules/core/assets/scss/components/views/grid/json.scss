@@ -1,0 +1,44 @@
+.grid-field-json__cell {
+  &.active {
+    &.editing {
+      bottom: auto;
+      right: auto;
+      height: auto;
+      width: 620px;
+      max-width: calc(100vw - 48px);
+    }
+  }
+}
+
+.grid-field-json {
+  @extend %ellipsis;
+  @include fixed-height(32px, 13px);
+
+  padding: 5px 10px;
+  user-select: none;
+  line-height: 22px;
+  color: $palette-neutral-1300;
+
+  .grid-view--row-height-medium &,
+  .grid-view--row-height-large & {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    white-space: pre-line;
+  }
+
+  .grid-view--row-height-medium & {
+    height: $grid-view-row-height-medium - 1px;
+    -webkit-line-clamp: 2;
+  }
+
+  .grid-view--row-height-large & {
+    height: $grid-view-row-height-large - 1px;
+    -webkit-line-clamp: 4;
+  }
+}
+
+.grid-field-json__editor {
+  min-width: 100%;
+  padding: 4px;
+  background-color: $palette-neutral-0;
+}

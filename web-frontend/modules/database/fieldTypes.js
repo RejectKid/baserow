@@ -21,6 +21,12 @@ import {
   formatNumberValue,
   formatDecimalNumber,
 } from '@baserow/modules/database/utils/number'
+import {
+  cloneJsonValue,
+  jsonValuesAreEqual,
+  parseJsonValue,
+  stringifyJsonValue,
+} from '@baserow/modules/database/utils/jsonField'
 
 import moment from '@baserow/modules/core/moment'
 import guessFormat from 'moment-guess'
@@ -42,6 +48,7 @@ import FieldBooleanSubForm from '@baserow/modules/database/components/field/Fiel
 
 import GridViewFieldText from '@baserow/modules/database/components/view/grid/fields/GridViewFieldText'
 import GridViewFieldLongText from '@baserow/modules/database/components/view/grid/fields/GridViewFieldLongText'
+import GridViewFieldJSON from '@baserow/modules/database/components/view/grid/fields/GridViewFieldJSON'
 import GridViewFieldRichText from '@baserow/modules/database/components/view/grid/fields/GridViewFieldRichText'
 import GridViewFieldURL from '@baserow/modules/database/components/view/grid/fields/GridViewFieldURL'
 import GridViewFieldEmail from '@baserow/modules/database/components/view/grid/fields/GridViewFieldEmail'
@@ -66,6 +73,7 @@ import GridViewFieldFormViewEditRow from '@baserow/modules/database/components/v
 import FunctionalGridViewFieldText from '@baserow/modules/database/components/view/grid/fields/FunctionalGridViewFieldText'
 import FunctionalGridViewFieldDuration from '@baserow/modules/database/components/view/grid/fields/FunctionalGridViewFieldDuration'
 import FunctionalGridViewFieldLongText from '@baserow/modules/database/components/view/grid/fields/FunctionalGridViewFieldLongText'
+import FunctionalGridViewFieldJSON from '@baserow/modules/database/components/view/grid/fields/FunctionalGridViewFieldJSON'
 import FunctionalGridViewFieldRichText from '@baserow/modules/database/components/view/grid/fields/FunctionalGridViewFieldRichText'
 import FunctionalGridViewFieldLinkRow from '@baserow/modules/database/components/view/grid/fields/FunctionalGridViewFieldLinkRow'
 import FunctionalGridViewFieldNumber from '@baserow/modules/database/components/view/grid/fields/FunctionalGridViewFieldNumber'
@@ -86,6 +94,7 @@ import FunctionalGridViewFieldFormViewEditRow from '@baserow/modules/database/co
 
 import RowEditFieldText from '@baserow/modules/database/components/row/RowEditFieldText'
 import RowEditFieldLongText from '@baserow/modules/database/components/row/RowEditFieldLongText'
+import RowEditFieldJSON from '@baserow/modules/database/components/row/RowEditFieldJSON'
 import RowEditFieldRichText from '@baserow/modules/database/components/row/RowEditFieldRichText'
 import RowEditFieldURL from '@baserow/modules/database/components/row/RowEditFieldURL'
 import RowEditFieldEmail from '@baserow/modules/database/components/row/RowEditFieldEmail'
@@ -121,6 +130,7 @@ import RowCardFieldRating from '@baserow/modules/database/components/card/RowCar
 import RowCardFieldPhoneNumber from '@baserow/modules/database/components/card/RowCardFieldPhoneNumber'
 import RowCardFieldSingleSelect from '@baserow/modules/database/components/card/RowCardFieldSingleSelect'
 import RowCardFieldText from '@baserow/modules/database/components/card/RowCardFieldText'
+import RowCardFieldJSON from '@baserow/modules/database/components/card/RowCardFieldJSON'
 import RowCardFieldRichText from '@baserow/modules/database/components/card/RowCardFieldRichText'
 import RowCardFieldURL from '@baserow/modules/database/components/card/RowCardFieldURL'
 import RowCardFieldMultipleCollaborators from '@baserow/modules/database/components/card/RowCardFieldMultipleCollaborators'
@@ -131,6 +141,7 @@ import RowCardFieldPassword from '@baserow/modules/database/components/card/RowC
 import RowCardFieldFormViewEditRow from '@baserow/modules/database/components/card/RowCardFieldFormViewEditRow'
 
 import RowHistoryFieldText from '@baserow/modules/database/components/row/RowHistoryFieldText'
+import RowHistoryFieldJSON from '@baserow/modules/database/components/row/RowHistoryFieldJSON'
 import RowHistoryFieldRichText from '@baserow/modules/database/components/row/RowHistoryFieldRichText'
 import RowHistoryFieldDate from '@baserow/modules/database/components/row/RowHistoryFieldDate'
 import RowHistoryFieldNumber from '@baserow/modules/database/components/row/RowHistoryFieldNumber'
@@ -1342,6 +1353,148 @@ export class LongTextFieldType extends FieldType {
   }
 
   canHaveDbIndex(fieldValues) {
+    return true
+  }
+}
+
+export class JSONFieldType extends FieldType {
+  static getType() {
+    return 'json'
+  }
+
+  static getIconClass() {
+    return 'iconoir-code-brackets-square'
+  }
+
+  getName() {
+    const { $i18n: i18n } = this.app
+    return i18n.t('fieldType.json')
+  }
+
+  getAlias() {
+    return 'json jsonb object array dictionary map'
+  }
+
+  getGridViewFieldComponent() {
+    return GridViewFieldJSON
+  }
+
+  getFunctionalGridViewFieldComponent() {
+    return FunctionalGridViewFieldJSON
+  }
+
+  getRowEditFieldComponent() {
+    return RowEditFieldJSON
+  }
+
+  getCardComponent() {
+    return RowCardFieldJSON
+  }
+
+  getRowHistoryEntryComponent() {
+    return RowHistoryFieldJSON
+  }
+
+  getEmptyValue(field) {
+    return null
+  }
+
+  getDefaultValue(field, flat) {
+    return null
+  }
+
+  getCanBePrimaryField() {
+    return false
+  }
+
+  getCanSortInView(field) {
+    return false
+  }
+
+  canUpsert() {
+    return true
+  }
+
+  toHumanReadableString(field, value) {
+    return stringifyJsonValue(value, 0)
+  }
+
+  prepareValueForCopy(field, value) {
+    return stringifyJsonValue(value)
+  }
+
+  prepareRichValueForCopy(field, value) {
+    return cloneJsonValue(value)
+  }
+
+  prepareValueForPaste(field, clipboardData, richClipboardData) {
+    if (richClipboardData !== undefined && richClipboardData !== null) {
+      return cloneJsonValue(richClipboardData)
+    }
+
+    const parsed = parseJsonValue(clipboardData)
+    return parsed.error === null ? parsed.value : clipboardData
+  }
+
+  prepareValueForDuplicate(field, value) {
+    return cloneJsonValue(value)
+  }
+
+  prepareValueForUpdate(field, value) {
+    return cloneJsonValue(value)
+  }
+
+  isEqual(field, value1, value2) {
+    return jsonValuesAreEqual(value1, value2)
+  }
+
+  getDocsDataType(field) {
+    return 'json'
+  }
+
+  getDocsDescription(field) {
+    return this.app.$i18n.t('fieldDocs.json')
+  }
+
+  getDocsRequestExample(field) {
+    return { name: 'Ada', active: true, tags: ['math', 'code'] }
+  }
+
+  getDocsResponseExample(field) {
+    return this.getDocsRequestExample(field)
+  }
+
+  getContainsFilterFunction() {
+    return genericContainsFilter
+  }
+
+  getContainsWordFilterFunction(field) {
+    return genericContainsWordFilter
+  }
+
+  canParseQueryParameter() {
+    return true
+  }
+
+  parseQueryParameter(field, value) {
+    const parsed = parseJsonValue(String(value))
+    return parsed.error === null ? parsed.value : value
+  }
+
+  parseInputValue(field, value) {
+    if (typeof value !== 'string') {
+      return value
+    }
+
+    const parsed = parseJsonValue(value)
+    return parsed.error === null ? parsed.value : value
+  }
+
+  formatFilterValue(field, value) {
+    return stringifyJsonValue(value, 0)
+  }
+
+  getCanImport() {
     return true
   }
 }

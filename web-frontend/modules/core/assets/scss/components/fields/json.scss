@@ -1,0 +1,141 @@
+.json-field-editor {
+  width: 100%;
+  max-width: 100%;
+  padding: 12px;
+  border: 1px solid $palette-neutral-400;
+  border-radius: 6px;
+  background-color: $palette-neutral-0;
+}
+
+.json-field-editor--compact {
+  width: 620px;
+  max-width: calc(100vw - 48px);
+  max-height: 520px;
+  overflow: auto;
+  box-shadow: 0 8px 24px 0 rgba($palette-neutral-1300, 0.12);
+}
+
+.json-field-editor__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.json-field-editor__tabs {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid $palette-neutral-400;
+  border-radius: 6px;
+  background-color: $palette-neutral-100;
+}
+
+.json-field-editor__tab {
+  border: 0;
+  border-radius: 4px;
+  padding: 5px 10px;
+  background: transparent;
+  color: $palette-neutral-1000;
+  cursor: pointer;
+  font-size: 13px;
+
+  &:disabled {
+    cursor: not-allowed;
+    color: $palette-neutral-600;
+  }
+}
+
+.json-field-editor__tab--active {
+  background-color: $palette-neutral-0;
+  color: $palette-neutral-1300;
+  box-shadow: 0 1px 2px 0 rgba($palette-neutral-1300, 0.08);
+}
+
+.json-field-editor__error,
+.json-field-value__error {
+  margin-top: 6px;
+  color: $palette-red-500;
+  font-size: 12px;
+}
+
+.json-field-value {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.json-field-value--nested {
+  padding-left: 10px;
+  border-left: 2px solid $palette-neutral-100;
+}
+
+.json-field-value__type-row {
+  display: flex;
+}
+
+.json-field-value__type-select {
+  height: 32px;
+  max-width: 180px;
+  padding: 0 28px 0 10px;
+  border: 1px solid $palette-neutral-500;
+  border-radius: 4px;
+  background-color: $palette-neutral-0;
+  color: $palette-neutral-1300;
+  font-size: 13px;
+}
+
+.json-field-value__container {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.json-field-value__object-row,
+.json-field-value__array-row {
+  display: grid;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.json-field-value__object-row {
+  grid-template-columns: minmax(120px, 180px) minmax(0, 1fr) 32px;
+}
+
+.json-field-value__array-row {
+  grid-template-columns: 28px minmax(0, 1fr) 32px;
+}
+
+.json-field-value__key,
+.json-field-value__child {
+  min-width: 0;
+}
+
+.json-field-value__index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  color: $palette-neutral-700;
+  font-size: 12px;
+}
+
+.json-field-value__empty {
+  color: $palette-neutral-700;
+  font-size: 13px;
+}
+
+@media screen and (max-width: 600px) {
+  .json-field-value__object-row {
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+
+  .json-field-value__object-row > .json-field-value__key {
+    grid-column: 1 / -1;
+  }
+
+  .json-field-value__array-row {
+    grid-template-columns: 24px minmax(0, 1fr) 32px;
+  }
+}

@@ -230,6 +230,7 @@ from .models import (
     FileField,
     FormulaField,
     FormViewEditRowField,
+    JSONBField,
     LastModifiedByField,
     LastModifiedField,
     LinkRowField,
@@ -558,6 +559,122 @@ class LongTextFieldType(CollationSortMixin, FieldType):
     def get_value_for_filter(self, row: "GeneratedTableModel", field: Field) -> any:
         value = getattr(row, field.db_column)
         return collate_expression(Value(value))
+
+
+class JSONFieldType(FieldType):
+    type = "json"
+    model_class = JSONBField
+    can_upsert = True
+    _can_be_primary_field = False
+    _can_order_by_types = []
+
+    def prepare_value_for_db(self, instance, value):
+        try:
+            json.dumps(value, allow_nan=False)
+        except (TypeError, ValueError):
+            raise ValidationError(
+                f"The value for field {instance.id} is not valid JSON.",
+                code="invalid_json",
+            )
+
+        return value
+
+    def get_serializer_field(self, instance, **kwargs):
+        required = kwargs.get("required", False)
+        return serializers.JSONField(
+            **{
+                "required": required,
+                "allow_null": not required,
+                **kwargs,
+            }
+        )
+
+    def get_model_field(self, instance, **kwargs):
+        return models.JSONField(blank=True, null=True, **kwargs)
+
+    def random_value(self, instance, fake, cache):
+        return {
+            "name": fake.name(),
+            "active": fake.boolean(),
+            "tags": [fake.word(), fake.word()],
+        }
+
+    def get_alter_column_prepare_new_value(self, connection, from_field, to_field):
+        if connection.vendor == "postgresql":
+            return """
+            if p_in is null or p_in = '' then
+                p_in = null;
+            else
+                begin
+                    p_in = p_in::jsonb::text;
+                exception when others then
+                    p_in = to_jsonb(p_in)::text;
+                end;
+            end if;
+            """
+
+        return super().get_alter_column_prepare_new_value(
+            connection, from_field, to_field
+        )
+
+    def contains_query(self, field_name, value, model_field, field):
+        value = value.strip()
+        if value == "":
+            return Q()
+
+        annotation_name = f"{field_name}_json_text"
+        return AnnotatedQ(
+            annotation={
+                annotation_name: Cast(field_name, output_field=models.TextField())
+            },
+            q={f"{annotation_name}__icontains": value},
+        )
+
+    def contains_word_query(self, field_name, value, model_field, field):
+        value = value.strip()
+        if value == "":
+            return Q()
+
+        annotation_name = f"{field_name}_json_text"
+        return AnnotatedQ(
+            annotation={
+                annotation_name: Cast(field_name, output_field=models.TextField())
+            },
+            q={f"{annotation_name}__iregex": rf"\m{re.escape(value)}\M"},
+        )
+
+    def get_export_value(self, value, field_object, rich_value=False):
+        if value is None:
+            return value if rich_value else ""
+
+        if rich_value:
+            return value
+
+        return json.dumps(value, ensure_ascii=False)
+
+    def get_human_readable_value(self, value, field_object):
+        return self.get_export_value(value, field_object, rich_value=False)
+
+    def get_serializer_help_text(self, instance):
+        return "Must be a valid JSON value."
+
+    def to_baserow_formula_type(self, field) -> BaserowFormulaType:
+        return BaserowFormulaTextType(nullable=True)
+
+    def from_baserow_formula_type(
+        self, formula_type: BaserowFormulaTextType
+    ) -> "JSONBField":
+        return JSONBField()
+
+    def to_runtime_formula_value(self, field, value):
+        if value is None:
+            return None
+
+        return json.dumps(value, ensure_ascii=False, allow_nan=False)
+
+    def get_value_for_filter(self, row: "GeneratedTableModel", field: Field) -> any:
+        value = getattr(row, field.db_column)
+        return json.dumps(value, ensure_ascii=False) if value is not None else ""
 
 
 class URLFieldType(CollationSortMixin, TextFieldMatchingRegexFieldType):

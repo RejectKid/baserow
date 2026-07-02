@@ -205,6 +205,7 @@ class DatabaseConfig(AppConfig):
             FileFieldType,
             FormulaFieldType,
             FormViewEditRowFieldType,
+            JSONFieldType,
             LastModifiedByFieldType,
             LastModifiedFieldType,
             LinkRowFieldType,
@@ -225,6 +226,7 @@ class DatabaseConfig(AppConfig):
 
         field_type_registry.register(TextFieldType())
         field_type_registry.register(LongTextFieldType())
+        field_type_registry.register(JSONFieldType())
         field_type_registry.register(URLFieldType())
         field_type_registry.register(EmailFieldType())
         field_type_registry.register(NumberFieldType())

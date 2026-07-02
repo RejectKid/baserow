@@ -8,6 +8,7 @@ from baserow.contrib.database.fields.field_types import (
     EmailFieldType,
     FileFieldType,
     FormulaFieldType,
+    JSONFieldType,
     LastModifiedByFieldType,
     LastModifiedFieldType,
     LinkRowFieldType,
@@ -124,6 +125,7 @@ class EmptyPercentageFieldAggregationType(FieldAggregationType):
     compatible_field_types = [
         TextFieldType.type,
         LongTextFieldType.type,
+        JSONFieldType.type,
         URLFieldType.type,
         NumberFieldType.type,
         RatingFieldType.type,
@@ -162,6 +164,7 @@ class NotEmptyPercentageFieldAggregationType(FieldAggregationType):
     compatible_field_types = [
         TextFieldType.type,
         LongTextFieldType.type,
+        JSONFieldType.type,
         URLFieldType.type,
         NumberFieldType.type,
         RatingFieldType.type,

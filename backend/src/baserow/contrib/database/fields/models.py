@@ -355,6 +355,10 @@ class LongTextField(Field):
     )  # TODO: Remove null=True in a future release.
 
 
+class JSONBField(Field):
+    pass
+
+
 class URLField(Field):
     pass
 

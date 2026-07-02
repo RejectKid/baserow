@@ -27,6 +27,7 @@ from baserow.contrib.database.fields.field_types import (
     EmailFieldType,
     FileFieldType,
     FormulaFieldType,
+    JSONFieldType,
     LastModifiedByFieldType,
     LastModifiedFieldType,
     LinkRowFieldType,
@@ -83,6 +84,7 @@ class CountViewAggregationType(ViewAggregationType):
     compatible_field_types = [
         TextFieldType.type,
         LongTextFieldType.type,
+        JSONFieldType.type,
         URLFieldType.type,
         NumberFieldType.type,
         RatingFieldType.type,
@@ -128,6 +130,7 @@ class EmptyCountViewAggregationType(ViewAggregationType):
     compatible_field_types = [
         TextFieldType.type,
         LongTextFieldType.type,
+        JSONFieldType.type,
         URLFieldType.type,
         NumberFieldType.type,
         RatingFieldType.type,

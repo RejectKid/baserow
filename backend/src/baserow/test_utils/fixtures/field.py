@@ -14,6 +14,7 @@ from baserow.contrib.database.fields.models import (
     EmailField,
     FileField,
     FormulaField,
+    JSONBField,
     LastModifiedByField,
     LastModifiedField,
     LinkRowField,
@@ -113,6 +114,16 @@ class FieldFixtures:
         self.set_test_field_kwarg_defaults(user, kwargs)
 
         field = LongTextField.objects.create(**kwargs)
+
+        if create_field:
+            self.create_model_field(kwargs["table"], field)
+
+        return field
+
+    def create_json_field(self, user=None, create_field=True, **kwargs):
+        self.set_test_field_kwarg_defaults(user, kwargs)
+
+        field = JSONBField.objects.create(**kwargs)
 
         if create_field:
             self.create_model_field(kwargs["table"], field)

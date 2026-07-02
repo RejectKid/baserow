@@ -4,6 +4,7 @@ import {
   DateFieldType,
   DurationFieldType,
   EmailFieldType,
+  JSONFieldType,
   LinkRowFieldType,
   LongTextFieldType,
   MultipleSelectFieldType,
@@ -36,6 +37,19 @@ const mockedFields = {
     table_id: 42,
     type: 'long_text',
     testing_row_data: ['test', ''],
+  },
+  json: {
+    id: 28,
+    name: 'json',
+    order: 2,
+    primary: false,
+    table_id: 42,
+    type: 'json',
+    testing_row_data: [
+      null,
+      { name: 'Ada', active: true, tags: ['math', 'code'] },
+      ['one', 2, false],
+    ],
   },
   link_row: {
     id: 3,
@@ -491,6 +505,16 @@ const queryParametersForParsing = [
     fieldType: new LongTextFieldType(),
     input: { value: 'test', field: {} },
     output: 'test',
+  },
+  {
+    fieldType: new JSONFieldType(),
+    input: { value: '{"name":"Ada","active":true}', field: {} },
+    output: { name: 'Ada', active: true },
+  },
+  {
+    fieldType: new JSONFieldType(),
+    input: { value: 'plain text', field: {} },
+    output: 'plain text',
   },
   {
     fieldType: new NumberFieldType(),

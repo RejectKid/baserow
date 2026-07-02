@@ -36,6 +36,7 @@
 @import 'fields/number';
 @import 'fields/rating';
 @import 'fields/long_text';
+@import 'fields/json';
 @import 'fields/rich_text';
 @import 'fields/date';
 @import 'fields/link_row';
@@ -52,6 +53,7 @@
 @import 'views/grid/button';
 @import 'views/grid/text';
 @import 'views/grid/long_text';
+@import 'views/grid/json';
 @import 'views/grid/rich_text';
 @import 'views/grid/number';
 @import 'views/grid/rating';

@@ -33,7 +33,7 @@ class CreateTableInput(BaseModel):
             "select_options=[{value, color}] "
             "(single_select/multiple_select), "
             "link_row_table_id (link_row). "
-            "Valid types: text, long_text, number, boolean, date, "
+            "Valid types: text, long_text, json, number, boolean, date, "
             "single_select, multiple_select, link_row, file, email, "
             "url, phone_number, rating, formula, lookup."
         ),

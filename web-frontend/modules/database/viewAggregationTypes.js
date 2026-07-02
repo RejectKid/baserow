@@ -122,6 +122,7 @@ export class CountViewAggregationType extends ViewAggregationType {
     return [
       'text',
       'long_text',
+      'json',
       'boolean',
       'url',
       'email',
@@ -172,6 +173,7 @@ export class EmptyCountViewAggregationType extends ViewAggregationType {
     return [
       'text',
       'long_text',
+      'json',
       'url',
       'email',
       'number',
@@ -220,6 +222,7 @@ export class NotEmptyCountViewAggregationType extends ViewAggregationType {
     return [
       'text',
       'long_text',
+      'json',
       'url',
       'email',
       'number',

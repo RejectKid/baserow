@@ -15,6 +15,7 @@ import {
 import {
   TextFieldType,
   LongTextFieldType,
+  JSONFieldType,
   URLFieldType,
   EmailFieldType,
   LinkRowFieldType,
@@ -673,6 +674,7 @@ export default defineNuxtPlugin({
 
     $registry.register('field', new TextFieldType(context))
     $registry.register('field', new LongTextFieldType(context))
+    $registry.register('field', new JSONFieldType(context))
     $registry.register('field', new LinkRowFieldType(context))
     $registry.register('field', new NumberFieldType(context))
     $registry.register('field', new RatingFieldType(context))

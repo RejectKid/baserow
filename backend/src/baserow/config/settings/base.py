@@ -554,6 +554,7 @@ SPECTACULAR_SETTINGS = {
         "FieldTypesEnum": [
             "text",
             "long_text",
+            "json",
             "url",
             "email",
             "number",
