@@ -1,9 +1,38 @@
-//import Vue from 'vue'
 import { clone } from '@baserow/modules/core/utils/object'
 import {
   getRowSortFunction,
   matchSearchFilters,
 } from '@baserow/modules/database/utils/view'
+
+/**
+ * Realtime events for rows changed by a dependency cascade carry a before row
+ * without any field values because the sender doesn't know them.
+ */
+export function isSkeletonRow(row) {
+  return !Object.keys(row).some((key) => key.startsWith('field_'))
+}
+
+/**
+ * Resolves the truthful "before" state of an updated row for realtime handling.
+ *
+ * A skeleton before row is merged onto its buffered copy when the client has one;
+ * an unbuffered skeleton has no knowable old state and returns `null`.
+ *
+ * @param {Object} row The before row, possibly a `{ id }` skeleton.
+ * @param {Function} getBufferedRow Returns the buffered row for an id, or
+ *   `undefined` when it isn't buffered.
+ * @return {Object|null} The base row to compute transitions from, or `null` when
+ *   the old state is unknowable.
+ */
+export function resolveBeforeRow(row, getBufferedRow) {
+  const bufferedRow = getBufferedRow(row.id)
+  if (bufferedRow === undefined && isSkeletonRow(row)) {
+    return null
+  }
+  return bufferedRow !== undefined
+    ? Object.assign(clone(bufferedRow), clone(row))
+    : clone(row)
+}
 
 /**
  * Serializes a row to make sure that the values are according to what the API expects.
@@ -326,7 +355,7 @@ export function getRowMetadata(row, metadata = {}) {
  * - `sortedIndex` is the 0-based position of `row` in the merged, sorted result.
  *
  * Expressing the insert position by row identity rather than numeric index lets
- * both flat-array stores and group-tree stores consume the result without
+ * both flat-array stores and grouped stores consume the result without
  * needing to agree on a shared index space.
  */
 export function computeRowInsertPosition(
